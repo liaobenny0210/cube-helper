@@ -1713,7 +1713,7 @@ refresh();
    * 靜態 markup 由 prepare_html 寫入首幀，本腳本接手不重建；
    * 找不到靜態按鈕時才建立並放進同一列）。金鑰與政策入口收進選單，
    * 項目順序：金鑰設定（本腳本建，第一項）、隱私權政策、服務條款、
-   * 退款政策、Cookie 政策、開發者資訊、雙裝置同步（後續由各自的
+   * 退款政策、Cookie 政策、開發者資訊（後續由各自的
    * 注入腳本 append 進選單面板，注入順序即排列順序）。 */
   var head = el("div", "cfop-view-head");
   head.appendChild(el("h2", null, "影片分析"));
@@ -2703,7 +2703,7 @@ refresh();
  * 三條線選單面板（.cfop-menu-panel，video-inject 建立）。
  *
  * 內容如實描述 App 行為：資料只存手機本機、無帳號、無自己的伺服器；
- * 按下影片分析時擷取畫面送 Google Gemini API。生效日期 2026-12-12，2026-12-16 修訂（2×2 Ortega、桌面小工具、雙裝置同步與 PWA 版現況）。
+ * 按下影片分析時擷取畫面送 Google Gemini API。生效日期 2026-12-12，2026-12-16 修訂（2×2 Ortega、桌面小工具與 PWA 版現況）。
  * 樣式沿用 App 既有 CSS 變數與膠囊形元件，深色主題一致。
  */
 (function () {
@@ -2777,11 +2777,11 @@ refresh();
     body.appendChild(list);
   }
 
-  var meta = el("p", "cfop-privacy-meta", "生效日期：2026-12-12（2026-12-16 修訂：加入 2×2 Ortega 公式、桌面小工具、選用的雙裝置同步與 PWA 網頁版說明）");
+  var meta = el("p", "cfop-privacy-meta", "生效日期：2026-12-12（2026-12-16 修訂：加入 2×2 Ortega 公式、桌面小工具與 PWA 網頁版說明）");
   body.appendChild(meta);
 
   h3("這個 App 是什麼");
-  p("Cube Helper 是一個個人魔方公式練習 App：3×3 CFOP 公式 119 條、2×2 Ortega 公式 13 條，可以勾選進度、儲存與待背、改成自己的公式，附帶影片 AI 分析與桌面小工具（4×2、5×2 與 2×2 版），並提供選用的雙裝置同步。它沒有帳號系統，也沒有自己的伺服器；開發者不會收到、也看不到你的任何資料。");
+  p("Cube Helper 是一個個人魔方公式練習 App：3×3 CFOP 公式 119 條、2×2 Ortega 公式 13 條，可以勾選進度、儲存與待背、改成自己的公式，附帶影片 AI 分析與桌面小工具（4×2、5×2 與 2×2 版）。紀錄只存在這支手機裡，沒有同步功能。它沒有帳號系統，也沒有自己的伺服器；開發者不會收到、也看不到你的任何資料。");
 
   h3("資料存在哪裡");
   p("以下資料保存在這支手機的 App 本機儲存空間，不會上傳到開發者的伺服器（本 App 沒有伺服器）：");
@@ -2794,20 +2794,9 @@ refresh();
     "你貼上的 Gemini API 金鑰（以 Android Keystore 加密儲存，不是明文；若加密儲存失敗，App 不會改存明文，會直接告訴你儲存失敗）",
     "影片分析報告的歷史紀錄",
     "2×2 Ortega 的勾選、已儲存與待背紀錄（與 3×3 分開計算）",
-    "桌面小工具顯示用的進度與每日公式（存在 App 本機儲存空間，只供桌面小工具顯示，不外傳）",
-    "雙裝置同步的設定（連結的同步檔位置、同步時間等，只存在手機本機）"
+    "桌面小工具顯示用的進度與每日公式（存在 App 本機儲存空間，只供桌面小工具顯示，不外傳）"
   ]);
-  p("除非你自己開啟下一段的雙裝置同步，這些資料不會離開這支手機，也不會傳給開發者。");
-
-  h3("雙裝置同步（選用，預設關閉）");
-  p("如果你想在兩支手機之間同步紀錄，可以在三條線選單的「雙裝置同步」裡，自己選擇 Google Drive 裡的一個同步檔（cube-helper-sync.json）連結。開啟後：");
-  ul([
-    "App 只會存取你親自選定的那一個同步檔，不會讀取你 Drive 裡的其他檔案，也不需要登入任何帳號給開發者。",
-    "同步的內容：公式勾選紀錄、自訂公式與圖片方向、已儲存公式清單、公式備註、待背列表與排序，以及 2×2 Ortega 的勾選、已儲存與待背紀錄。開啟 App、回到前景或修改紀錄時，會自動與同步檔合併（以較新的修改為準）。",
-    "不同步的內容：Gemini 金鑰與影片分析報告歷史只留在各支手機，不會寫進同步檔。",
-    "同步檔存在你自己的 Google Drive，適用 Google 的服務條款與隱私政策；開發者沒有權限、也看不到這個檔案。同步檔內容是可讀的紀錄文字，任何拿到檔案的人都能讀取，請不要把同步檔公開分享。",
-    "隨時可以在「雙裝置同步」解除連結，解除後不再同步。解除連結或在 App 內刪除資料，都不會刪除 Drive 裡的同步檔；要徹底刪除，請自己到 Google Drive 刪除該檔案，否則之後重新連結或另一支手機同步時，紀錄可能再同步回來。"
-  ]);
+  p("這些資料只存在這支手機裡，不會同步到其他裝置，也不會傳給開發者；換手機或解除安裝前請注意，紀錄不會自動搬過去。");
 
   h3("影片分析時，什麼會送出去");
   p("只有在你自己按下「開始分析」時，App 才會把資料送出手機：它會從你選的影片擷取帶時間點的畫面（最多 24 張，取自轉動期間、不含觀察），連同你填的成績、階段標註等內容，傳送到 Google 的 Gemini API 進行分析，並把報告顯示回來。");
@@ -2840,7 +2829,6 @@ refresh();
   h3("刪除你的資料");
   ul([
     "全部資料：在三條線選單打開「開發者資訊」，頁面下方有「刪除全部資料」按鈕，按下並確認後，公式勾選紀錄、自訂公式與圖片方向、已儲存公式清單、公式備註、待背列表、2×2 Ortega 紀錄、已儲存的金鑰、分析報告歷史、桌面小工具資料會一次全部刪除，無法復原。",
-    "同步檔要另外刪：「刪除全部資料」只刪這支手機的本機資料，不會刪除 Google Drive 裡的同步檔，也不會自動解除同步連結。若已開啟雙裝置同步，請先在「雙裝置同步」解除連結，並到 Google Drive 刪除同步檔，否則紀錄可能再同步回這支手機。",
     "只刪金鑰：在三條線選單按「金鑰設定」，可以清除已儲存的金鑰。",
     "只刪分析報告：在歷史紀錄裡可以逐份刪除。",
     "也可以在手機設定裡清除 App 資料，或解除安裝 App，同樣會刪除全部本機資料。"
@@ -2853,7 +2841,7 @@ refresh();
   p("如果家長或監護人發現兒童在未經同意的情況下提供了資料（例如送出了影片畫面），可以聯絡開發者廖沛謙（liaobenny0210@gmail.com）協助處理。存在手機本機的資料，可以直接在 App 內清除，或清除 App 資料、解除安裝 App 來全部刪除。");
 
   h3("PWA 網頁版（iPhone / iPad）");
-  p("Cube Helper 也有可加入主畫面的 PWA 網頁版。網頁版的紀錄存在該裝置瀏覽器的本機儲存裡，與 Android 版互不相通；要與 Android 版同步，需在網頁版手動匯入／匯出同一個同步檔。清除瀏覽器的網站資料會刪除網頁版的本機紀錄。網頁版同樣沒有帳號、沒有廣告與追蹤，影片分析一樣使用你自備的 Gemini 金鑰。");
+  p("Cube Helper 也有可加入主畫面的 PWA 網頁版。網頁版的紀錄存在該裝置瀏覽器的本機儲存裡，與 Android 版互不相通，也不會同步。清除瀏覽器的網站資料會刪除網頁版的本機紀錄。網頁版同樣沒有帳號、沒有廣告與追蹤，影片分析一樣使用你自備的 Gemini 金鑰。");
 
   h3("政策變更");
   p("如果這份政策有修改，會更新本頁內容與生效日期。");
@@ -2942,12 +2930,12 @@ refresh();
     body.appendChild(list);
   }
 
-  body.appendChild(el("p", "cfop-privacy-meta", "生效日期：2026-12-12（2026-12-16 修訂：2×2 Ortega、桌面小工具、雙裝置同步與 PWA 網頁版）"));
+  body.appendChild(el("p", "cfop-privacy-meta", "生效日期：2026-12-12（2026-12-16 修訂：2×2 Ortega、桌面小工具與 PWA 網頁版）"));
   p("歡迎使用 Cube Helper。使用本 App 即表示你同意以下條款；如果你不同意，請不要使用本 App。");
   p("未成年使用者應在家長或監護人的同意下使用本 App。");
 
   h3("服務內容");
-  p("本 App 免費提供魔方公式記憶工具：3×3 CFOP 公式 119 條與 2×2 Ortega 公式 13 條（公式表、勾選進度、已儲存與待背、自訂公式），以及影片 AI 分析功能（擷取你選的影片畫面，送到 Google Gemini API 產生分析報告）、桌面小工具（4×2、5×2 與 2×2 版）與選用的雙裝置同步。Cube Helper 也有可加入主畫面的 PWA 網頁版（iPhone / iPad），功能與本條款大致相同，同步方式為手動匯入／匯出同步檔。本 App 沒有帳號系統、沒有廣告、沒有內購或訂閱。");
+  p("本 App 免費提供魔方公式記憶工具：3×3 CFOP 公式 119 條與 2×2 Ortega 公式 13 條（公式表、勾選進度、已儲存與待背、自訂公式），以及影片 AI 分析功能（擷取你選的影片畫面，送到 Google Gemini API 產生分析報告）、桌面小工具（4×2、5×2 與 2×2 版）。紀錄只存在使用裝置的本機儲存裡，沒有帳號或同步功能，換裝置不會自動搬移。Cube Helper 也有可加入主畫面的 PWA 網頁版（iPhone / iPad），功能與本條款大致相同，紀錄同樣只存該裝置瀏覽器本機。本 App 沒有帳號系統、沒有廣告、沒有內購或訂閱。");
 
   h3("依現況提供");
   p("本 App 依「現況」提供，不保證永遠可用、不中斷或完全沒有錯誤。開發者可以隨時更新、修改功能，或停止提供本 App，恕不另行通知。");
@@ -2961,14 +2949,6 @@ refresh();
     "金鑰的額度、用量與任何費用，都屬於你自己的 Google 帳號，由你自行負擔。",
     "使用 Gemini API 時，你同時受 Google 的服務條款與隱私政策約束，請自行遵守。",
     "請妥善保管你的金鑰，不要分享給不信任的人；因金鑰外洩造成的用量或費用，開發者不負責任。"
-  ]);
-
-  h3("雙裝置同步");
-  ul([
-    "雙裝置同步是選用功能：由你自己選擇 Google Drive 裡的一個同步檔連結，App 只存取你選定的那一個檔案。同步內容為公式勾選、自訂公式、已儲存、待背、備註與 2×2 Ortega 紀錄；Gemini 金鑰與影片分析歷史不同步。",
-    "同步檔存在你自己的 Google 帳號，適用 Google 的服務條款；檔案的保管、分享與刪除由你負責。同步檔內容可被讀取，請勿公開分享，以免紀錄外流。",
-    "兩支裝置同時修改時，以較新的修改為準合併，較舊的修改可能被覆蓋。開發者不保證同步即時、不中斷或不遺失資料，重要紀錄請自行備份同步檔。",
-    "解除連結後 App 不再同步；Drive 裡的同步檔不會被 App 自動刪除，需要時請自行刪除。"
   ]);
 
   h3("使用限制");
@@ -2987,10 +2967,10 @@ refresh();
   ]);
 
   h3("智慧財產");
-  p("本 App 的程式與介面，權利歸開發者所有；魔方公式本身是通用的解法記號。第三方名稱與商標（例如 Google、Gemini、Google Drive）歸各自權利人所有。你修改的自訂公式、備註與上傳分析的影片，權利歸你所有；本 App 只在你按下分析時擷取畫面送出處理，不會主張你影片的任何權利。");
+  p("本 App 的程式與介面，權利歸開發者所有；魔方公式本身是通用的解法記號。第三方名稱與商標（例如 Google、Gemini）歸各自權利人所有。你修改的自訂公式、備註與上傳分析的影片，權利歸你所有；本 App 只在你按下分析時擷取畫面送出處理，不會主張你影片的任何權利。");
 
   h3("責任限制");
-  p("在法律允許的最大範圍內，開發者不對因使用或無法使用本 App 所造成的任何間接、附帶或衍生損失負責，包括資料遺失（含同步檔遺失或合併覆蓋）、額度消耗或練習成果不如預期。");
+  p("在法律允許的最大範圍內，開發者不對因使用或無法使用本 App 所造成的任何間接、附帶或衍生損失負責，包括資料遺失（紀錄只存本機，換機/解除安裝/清除 App 資料後無法復原）、額度消耗或練習成果不如預期。");
 
   h3("條款變更");
   p("本條款可能更新，更新後的內容會公布在本頁並標示新的生效日期。你在條款更新後繼續使用本 App，視為同意更新後的條款。");
@@ -3081,13 +3061,10 @@ refresh();
   p("本頁說明 Cube Helper 的收費與退款方式。");
 
   h3("目前免費，沒有收費項目");
-  p("本 App 目前免費提供，包括 3×3 CFOP 與 2×2 Ortega 公式表、桌面小工具、雙裝置同步與 PWA 網頁版，沒有內購、訂閱或任何收費項目，不會向你收取任何費用，因此目前也沒有退款的問題。");
+  p("本 App 目前免費提供，包括 3×3 CFOP 與 2×2 Ortega 公式表、桌面小工具與 PWA 網頁版，沒有內購、訂閱或任何收費項目，不會向你收取任何費用，因此目前也沒有退款的問題。");
 
   h3("Gemini 金鑰的費用不經手本 App");
   p("影片分析用的 Gemini API 金鑰，是你自行向 Google 申請的。免費額度與模型依 Google 公布為準，Google 可能隨時調整；免費額度用完只會被擋下，不會自動扣款；不綁信用卡就不會被收任何費用。若你自行在 Google 開通付費額度或綁定信用卡，相關費用由 Google 依其定價向你收取，屬於你自己的 Google 帳號，是你與 Google 之間的關係，不經手本 App，本 App 也收不到這筆錢。若對 Google 的收費或額度有疑問或想申請退款，請依 Google 的規定與管道處理。");
-
-  h3("Google Drive 同步不另外收費");
-  p("雙裝置同步使用你自己的 Google Drive 空間存放同步檔，本 App 不收費；若你的 Google 帳號空間不足或有付費方案，屬於你與 Google 之間的關係，與本 App 無關。");
 
   h3("若未來推出付費功能");
   p("若本 App 未來推出付費功能或訂閱，退款將依 Google Play 退款政策辦理（例如購買後 48 小時內可向 Google Play 申請退款，逾時或特殊情形依 Google 審核結果）。實際的價格、計費方式與退款條件，以屆時公布的條款為準。");
@@ -3178,16 +3155,16 @@ refresh();
   p("本 App 不使用 Cookie 進行追蹤、廣告或使用分析，也不會用任何方式記錄你的瀏覽行為或把你的資料拿去做廣告投放。");
 
   h3("設定存在手機本機，不是 Cookie");
-  p("你的公式勾選紀錄、自訂公式、圖片方向、已儲存公式清單、公式備註、待背列表、2×2 Ortega 紀錄、分析報告歷史、桌面小工具顯示的進度/每日公式與雙裝置同步設定等，是保存在手機的本機儲存裡，不是 Cookie；Gemini 金鑰則以 Android Keystore 加密保存在手機裡，也不是 Cookie。這些資料不會傳送給開發者；只有在你按下影片分析時，擷取的影片畫面才會送到 Google Gemini 進行分析，你自己開啟雙裝置同步時，紀錄才會寫入你選定的 Google Drive 同步檔（詳見隱私權政策）。");
+  p("你的公式勾選紀錄、自訂公式、圖片方向、已儲存公式清單、公式備註、待背列表、2×2 Ortega 紀錄、分析報告歷史、桌面小工具顯示的進度/每日公式等，是保存在手機的本機儲存裡，不是 Cookie；Gemini 金鑰則以 Android Keystore 加密保存在手機裡，也不是 Cookie。這些資料不會傳送給開發者；只有在你按下影片分析時，擷取的影片畫面才會送到 Google Gemini 進行分析（詳見隱私權政策）。");
 
   h3("外部網站的 Cookie");
-  p("當你點 App 裡的教學連結，前往 Google AI Studio 等外部網站，或使用 Google Drive 同步檔時，那些服務可能使用它們自己的 Cookie，適用該服務的 Cookie 政策與隱私權政策，與本 App 無關。");
+  p("當你點 App 裡的教學連結，前往 Google AI Studio 等外部網站時，那些服務可能使用它們自己的 Cookie，適用該服務的 Cookie 政策與隱私權政策，與本 App 無關。");
 
   h3("PWA 網頁版的本機儲存");
   p("PWA 網頁版（iPhone / iPad）會把紀錄存在瀏覽器的本機儲存，並以瀏覽器快取保存 App 本身的檔案與公式圖片，讓它離線也能開啟；這些都不是追蹤 Cookie，也不會傳送給開發者。清除瀏覽器的網站資料即可全部刪除。");
 
   h3("刪除本機儲存內容");
-  p("你可以隨時在 App 內清除金鑰、刪除分析歷史，或在「開發者資訊」頁按「刪除全部資料」一次刪掉全部本機儲存內容；清除 App 資料或解除安裝 App 也同樣全部刪除。Google Drive 裡的同步檔不在本機儲存範圍內，需要時請自行到 Drive 刪除。");
+  p("你可以隨時在 App 內清除金鑰、刪除分析歷史，或在「開發者資訊」頁按「刪除全部資料」一次刪掉全部本機儲存內容；清除 App 資料或解除安裝 App 也同樣全部刪除。");
 
   h3("聯絡方式");
   p("對本政策有疑問，請聯絡開發者：廖沛謙（liaobenny0210@gmail.com）");
@@ -3270,8 +3247,8 @@ refresh();
   function p(t) { body.appendChild(el("p", null, t)); }
 
   h3("App");
-  p("Cube Helper，版本 7.5（2026-12-16 更新）。");
-  p("這是一個魔方公式記憶與影片 AI 分析工具：3×3 CFOP 公式 119 條與 2×2 Ortega 公式 13 條，可以勾選背好的公式、儲存與待背、修改成自己的版本，附桌面小工具（4×2、5×2 與 2×2 版）與選用的雙裝置同步（連結自己 Google Drive 的同步檔）；影片分析由使用者自備 Google Gemini 金鑰，擷取畫面送 Gemini 分析並給出練習建議。另有可加入主畫面的 PWA 網頁版（iPhone / iPad）。本 App 免費、無帳號、無廣告、無追蹤。");
+  p("Cube Helper，版本 7.8（2026-12-16 更新）。");
+  p("這是一個魔方公式記憶與影片 AI 分析工具：3×3 CFOP 公式 119 條與 2×2 Ortega 公式 13 條，可以勾選背好的公式、儲存與待背、修改成自己的版本，附桌面小工具（4×2、5×2 與 2×2 版）；紀錄只存本機、沒有同步功能；影片分析由使用者自備 Google Gemini 金鑰，擷取畫面送 Gemini 分析並給出練習建議。另有可加入主畫面的 PWA 網頁版（iPhone / iPad）。本 App 免費、無帳號、無廣告、無追蹤。");
 
   h3("開發者");
   p("廖沛謙");
@@ -3371,7 +3348,7 @@ refresh();
     var card = el("div", "cfop-consent-card");
     card.appendChild(el("h2", null, "使用前先看一下"));
     card.appendChild(el("p", null,
-      "本 App 不使用 Cookie 追蹤你，也沒有廣告。你的公式勾選紀錄、自訂公式、已儲存公式清單、公式備註、待背列表、Gemini 金鑰、分析報告歷史和桌面小工具資料，只存在這支手機裡，不會傳給開發者；除非你自己開啟雙裝置同步，把紀錄寫入你選定的 Google Drive 同步檔。"));
+      "本 App 不使用 Cookie 追蹤你，也沒有廣告。你的公式勾選紀錄、自訂公式、已儲存公式清單、公式備註、待背列表、Gemini 金鑰、分析報告歷史和桌面小工具資料，只存在這支手機裡，不會傳給開發者，也不會同步到其他裝置。"));
     card.appendChild(el("p", null,
       "只有在你按下影片分析時，App 才會把從影片擷取的畫面傳送到 Google Gemini 進行分析。提醒：使用免費額度時，Google 依其條款可能使用送出的內容改進產品，人工審查員也可能閱讀；影片盡量只拍魔方與雙手，避免拍到敏感資訊。"));
     card.appendChild(el("p", null,
@@ -3778,7 +3755,7 @@ refresh();
     "cfop-saved-list-v1",  /* 已儲存公式清單 */
     "cfop-formula-notes-v1", /* 公式備註 */
     "cfop-todo-order-v1", /* 待背列表順序 */
-    "cfop-ortega-state-v1" /* 2x2 Ortega 勾選/儲存/待背 */
+    "cfop-ortega-state-v1", /* 2x2 Ortega 勾選/儲存/待背 */
   ];
 
   function el(tag, cls, text) {
@@ -7684,12 +7661,9 @@ refresh();
 
 </script>
 
-
 <script>
-/* cube-helper-pwa-v1: service worker, install hint, sync import/export.
-   Sync file format identical to Android cube-helper-sync.json:
-   {app:"cube-helper",version:1,deviceId,syncedAt,data:{key:{value,updatedAt}}}
-   iOS has no persistent file handle, so sync is manual import/export. */
+/* cube-helper-pwa-v1: service worker + install hint.
+   No sync: records live in this device's local storage only. */
 (function(){
 "use strict";
 if("serviceWorker" in navigator){
@@ -7707,134 +7681,6 @@ if(!standalone && !sessionStorage.getItem("pwa-hint-dismissed")){
   });
   document.body.appendChild(hint);
 }
-
-var KEYS=["cfop-memorizer-state-v1","cfop-saved-list-v1","cfop-todo-order-v1",
-          "cfop-formula-notes-v1","cfop-ortega-state-v1"];
-var META_KEY="cfop-sync-meta-v1";
-function loadMeta(){try{var m=JSON.parse(localStorage.getItem(META_KEY)||"null");
-  if(m&&typeof m==="object")return m;}catch(e){}
-  return{deviceId:"ios"+Math.random().toString(36).slice(2,10),updatedAt:{},lastSync:0,pending:false};}
-var meta=loadMeta();
-function saveMeta(){try{localStorage.setItem(META_KEY,JSON.stringify(meta));}catch(e){}}
-saveMeta();
-function snapshot(){var d={};KEYS.forEach(function(k){var v=null;
-  try{v=localStorage.getItem(k);}catch(e){}
-  d[k]={value:v,updatedAt:meta.updatedAt[k]||0};});return d;}
-function curVal(k){try{return localStorage.getItem(k);}catch(e){return null;}}
-var lastValues={};KEYS.forEach(function(k){lastValues[k]=curVal(k);});
-/* Stamp changed keys immediately on demand (export/import), not only on
-   the 2s poll: exporting right after a check must carry a fresh
-   updatedAt or the other device's merge will ignore the change. */
-function isEmptyDefault(v){if(v==null)return true;
-  try{var o=JSON.parse(v);
-    if(Array.isArray(o))return o.length===0;
-    if(o&&typeof o==="object")return Object.keys(o).every(function(key){
-      var x=o[key];
-      return x==null||(Array.isArray(x)&&x.length===0)||
-        (typeof x==="object"&&Object.keys(x).length===0);});
-  }catch(e){}
-  return false;}
-function flushChanged(){var changed=false;
-  KEYS.forEach(function(k){var v=curVal(k);
-    if(v!==lastValues[k]){
-      /* App writing its empty default state on first run is not a user
-         change: do not stamp it, or it would block importing real
-         records from the other device. */
-      if(!(lastValues[k]==null&&isEmptyDefault(v)))
-        meta.updatedAt[k]=Date.now();
-      lastValues[k]=v;changed=true;}});
-  if(changed)saveMeta();return changed;}
-setInterval(flushChanged,2000);
-
-function merge(local,remote){var out={},changed=false;
-  KEYS.forEach(function(k){
-    var l=(local&&local[k])||{value:null,updatedAt:0};
-    var r=(remote&&remote[k])||{value:null,updatedAt:0};
-    if((r.updatedAt||0)>(l.updatedAt||0)){out[k]=r;if(r.value!==l.value)changed=true;}
-    else out[k]=l;});
-  return{data:out,changedLocal:changed};}
-window.__cfopPwaMerge=merge;
-
-function exportSync(status){
-  flushChanged();
-  /* Pre-existing records never stamped (updatedAt 0) get stamped on
-     first export so the other device accepts them. */
-  KEYS.forEach(function(k){if(!isEmptyDefault(curVal(k))&&!meta.updatedAt[k])meta.updatedAt[k]=Date.now();});
-  saveMeta();
-  var payload=JSON.stringify({app:"cube-helper",version:1,deviceId:meta.deviceId,
-    syncedAt:Date.now(),data:snapshot()},null,2);
-  var file=null;
-  try{file=new File([payload],"cube-helper-sync.json",{type:"application/json"});}catch(e){}
-  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:"cube-helper-sync.json"}).then(function(){
-      meta.lastSync=Date.now();saveMeta();status("已匯出，存到 Google Drive 蓋掉舊同步檔即可");
-    }).catch(function(){});
-    return;
-  }
-  var a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([payload],{type:"application/json"}));
-  a.download="cube-helper-sync.json";document.body.appendChild(a);a.click();a.remove();
-  meta.lastSync=Date.now();saveMeta();status("已下載 cube-helper-sync.json，存回 Drive 蓋掉舊檔");
-}
-function importSync(file,status){
-  file.text().then(function(text){
-    var parsed=JSON.parse(text);
-    if(!parsed||parsed.app!=="cube-helper"||!parsed.data)throw new Error("bad");
-    flushChanged();
-    var merged=merge(snapshot(),parsed.data);
-    KEYS.forEach(function(k){
-      meta.updatedAt[k]=merged.data[k].updatedAt||0;
-      if(merged.data[k].value==null)localStorage.removeItem(k);
-      else localStorage.setItem(k,merged.data[k].value);});
-    meta.lastSync=Date.now();saveMeta();
-    KEYS.forEach(function(k){lastValues[k]=curVal(k);});
-    status(merged.changedLocal?"匯入完成，紀錄已更新":"匯入完成，本機已是最新");
-    if(merged.changedLocal)setTimeout(function(){location.reload();},600);
-  }).catch(function(){status("匯入失敗：不是 Cube Helper 同步檔");});
-}
-
-/* UI: menu item + overlay, same style hooks as Android sync page */
-function el(tag,cls,text){var n=document.createElement(tag);
-  if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
-/* v7.3+: hamburger + menu panel live in the formulas ortega-menu row,
-   left of the 3x3/2x2 dropdown; look panel up document-wide. */
-var menuPanel=document.querySelector(".cfop-menu-panel");
-if(!menuPanel)return;
-var btn=el("button","cfop-key-btn","同步（匯入/匯出）");
-btn.type="button";btn.id="pwa-sync-btn";btn.setAttribute("role","menuitem");
-menuPanel.appendChild(btn);
-var style=document.createElement("style");
-style.textContent="#pwa-sync-overlay .cfop-privacy-inner{background:transparent;border:none;box-shadow:none;padding-top:.75rem}"+
-"#pwa-sync-overlay .cfop-privacy-head{margin-top:0;background:transparent;padding-top:0}";
-document.head.appendChild(style);
-var overlay=el("div","cfop-privacy-overlay");overlay.id="pwa-sync-overlay";
-overlay.style.display="none";overlay.setAttribute("role","dialog");
-var inner=el("div","cfop-privacy-inner");
-var head=el("div","cfop-privacy-head");head.appendChild(el("h2",null,"同步（匯入/匯出）"));
-var close=el("button","cfop-key-btn","關閉");close.type="button";head.appendChild(close);
-inner.appendChild(head);
-var body=el("div","cfop-privacy-body");inner.appendChild(body);overlay.appendChild(inner);
-document.body.appendChild(overlay);
-function p(t){body.appendChild(el("p",null,t));}
-p("iOS 版用匯入/匯出跟 Android 版同步同一個 cube-helper-sync.json（格式相同）：");
-p("拿最新紀錄：按「匯入同步檔」，從 Google Drive / 檔案選 cube-helper-sync.json，逐項以較新的紀錄為準合併。");
-p("把這台的紀錄送回去：按「匯出同步檔」，分享存到 Google Drive 蓋掉舊檔，Android 版開 App 就會自動拉下來。");
-p("注意：iOS 無法像 Android 那樣自動同步，要手動匯入/匯出。Gemini 金鑰不同步。");
-var statusEl=el("p",null,"");statusEl.id="pwa-sync-status";body.appendChild(statusEl);
-function status(t){statusEl.textContent=t;}
-function actionBtn(id,label,fn){var b=el("button","cfop-key-btn",label);
-  b.type="button";b.id=id;b.style.display="block";b.style.margin="10px 0";
-  b.addEventListener("click",fn);body.appendChild(b);return b;}
-var fileInput=document.createElement("input");
-fileInput.type="file";fileInput.accept=".json,application/json";fileInput.style.display="none";
-document.body.appendChild(fileInput);
-fileInput.addEventListener("change",function(){
-  if(fileInput.files&&fileInput.files[0])importSync(fileInput.files[0],status);
-  fileInput.value="";});
-actionBtn("pwa-sync-import","匯入同步檔",function(){fileInput.click();});
-actionBtn("pwa-sync-export","匯出同步檔",function(){exportSync(status);});
-btn.addEventListener("click",function(){overlay.style.display="";});
-close.addEventListener("click",function(){overlay.style.display="none";});
 })();
 </script>
 </body>
