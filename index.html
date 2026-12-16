@@ -7720,12 +7720,31 @@ saveMeta();
 function snapshot(){var d={};KEYS.forEach(function(k){var v=null;
   try{v=localStorage.getItem(k);}catch(e){}
   d[k]={value:v,updatedAt:meta.updatedAt[k]||0};});return d;}
-function hash(){return KEYS.map(function(k){return k+"="+(localStorage.getItem(k)||"");}).join("|");}
-var lastHash=hash();
-setInterval(function(){var h=hash();if(h!==lastHash){
-  var b=lastHash.split("|"),a=h.split("|");
-  KEYS.forEach(function(k,i){if(b[i]!==a[i])meta.updatedAt[k]=Date.now();});
-  saveMeta();lastHash=h;}},2000);
+function curVal(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+var lastValues={};KEYS.forEach(function(k){lastValues[k]=curVal(k);});
+/* Stamp changed keys immediately on demand (export/import), not only on
+   the 2s poll: exporting right after a check must carry a fresh
+   updatedAt or the other device's merge will ignore the change. */
+function isEmptyDefault(v){if(v==null)return true;
+  try{var o=JSON.parse(v);
+    if(Array.isArray(o))return o.length===0;
+    if(o&&typeof o==="object")return Object.keys(o).every(function(key){
+      var x=o[key];
+      return x==null||(Array.isArray(x)&&x.length===0)||
+        (typeof x==="object"&&Object.keys(x).length===0);});
+  }catch(e){}
+  return false;}
+function flushChanged(){var changed=false;
+  KEYS.forEach(function(k){var v=curVal(k);
+    if(v!==lastValues[k]){
+      /* App writing its empty default state on first run is not a user
+         change: do not stamp it, or it would block importing real
+         records from the other device. */
+      if(!(lastValues[k]==null&&isEmptyDefault(v)))
+        meta.updatedAt[k]=Date.now();
+      lastValues[k]=v;changed=true;}});
+  if(changed)saveMeta();return changed;}
+setInterval(flushChanged,2000);
 
 function merge(local,remote){var out={},changed=false;
   KEYS.forEach(function(k){
@@ -7737,6 +7756,11 @@ function merge(local,remote){var out={},changed=false;
 window.__cfopPwaMerge=merge;
 
 function exportSync(status){
+  flushChanged();
+  /* Pre-existing records never stamped (updatedAt 0) get stamped on
+     first export so the other device accepts them. */
+  KEYS.forEach(function(k){if(!isEmptyDefault(curVal(k))&&!meta.updatedAt[k])meta.updatedAt[k]=Date.now();});
+  saveMeta();
   var payload=JSON.stringify({app:"cube-helper",version:1,deviceId:meta.deviceId,
     syncedAt:Date.now(),data:snapshot()},null,2);
   var file=null;
@@ -7756,12 +7780,14 @@ function importSync(file,status){
   file.text().then(function(text){
     var parsed=JSON.parse(text);
     if(!parsed||parsed.app!=="cube-helper"||!parsed.data)throw new Error("bad");
+    flushChanged();
     var merged=merge(snapshot(),parsed.data);
     KEYS.forEach(function(k){
       meta.updatedAt[k]=merged.data[k].updatedAt||0;
       if(merged.data[k].value==null)localStorage.removeItem(k);
       else localStorage.setItem(k,merged.data[k].value);});
-    meta.lastSync=Date.now();saveMeta();lastHash=hash();
+    meta.lastSync=Date.now();saveMeta();
+    KEYS.forEach(function(k){lastValues[k]=curVal(k);});
     status(merged.changedLocal?"匯入完成，紀錄已更新":"匯入完成，本機已是最新");
     if(merged.changedLocal)setTimeout(function(){location.reload();},600);
   }).catch(function(){status("匯入失敗：不是 Cube Helper 同步檔");});
