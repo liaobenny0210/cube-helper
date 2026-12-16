@@ -1828,7 +1828,11 @@ refresh();
   var keyCard = el("section", "cfop-card");
   keyCard.appendChild(el("h2", null, "Gemini API 金鑰"));
   keyCard.appendChild(el("p", "cfop-dim",
-    "本 App 免費、沒有內購或訂閱。影片分析用 Google Gemini，有免費額度：Flash 每天 20 次、用完自動切 Flash-Lite（每天 500 次；額度以 Google 公布為準，Google 可能調整）；額度用完只會被擋下，不會自動扣款。金鑰以加密方式存在這支手機裡，分析時才會傳給 Google 驗證身分，不會傳給開發者或其他人。提醒：免費額度下，Google 依其條款可能使用送出的畫面改進產品，詳見隱私權政策。"));
+    "本 App 免費、沒有內購或訂閱。影片分析用 Google Gemini，有免費額度：Flash 每天 20 次、用完自動切 Flash-Lite（每天 500 次；額度以 Google 公布為準，Google 可能調整）；額度用完只會被擋下，不會自動扣款。" +
+    (keyBridge
+      ? "金鑰以加密方式存在這支手機裡，分析時才會傳給 Google 驗證身分，不會傳給開發者或其他人。"
+      : "注意：網頁版沒有加密儲存，金鑰會以明文存在這個瀏覽器的本機儲存裡，分析時才會傳給 Google 驗證身分，不會傳給開發者；不要在共用裝置上儲存金鑰，不用時請按「清除」。") +
+    "提醒：免費額度下，Google 依其條款可能使用送出的畫面改進產品，詳見隱私權政策。"));
   var keyLabel = el("label", "cfop-label", "貼上你的金鑰");
   var keyInput = el("input", "cfop-input");
   keyInput.type = "password";
@@ -2698,7 +2702,7 @@ refresh();
 <script>
 /* cfop-privacy-v1
  * Cube Helper APK「隱私權政策」注入腳本（打包階段注入 HTML 副本的 body 結尾前）。
- * 網頁版成品本身不含此功能，只注入打包副本（比照 persist-inject.js、video-inject.js）。
+ * 注入 Android 打包副本；PWA 由 build_pwa.py 從打包版衍生，同樣含此頁。
  * 必須排在 video-inject.js 之後注入：入口掛進影片分析頁左上角
  * 三條線選單面板（.cfop-menu-panel，video-inject 建立）。
  *
@@ -2777,7 +2781,7 @@ refresh();
     body.appendChild(list);
   }
 
-  var meta = el("p", "cfop-privacy-meta", "生效日期：2026-12-12（2026-12-16 修訂：加入 2×2 Ortega 公式、桌面小工具與 PWA 網頁版說明）");
+  var meta = el("p", "cfop-privacy-meta", "生效日期：2026-12-12（2026-12-17 修訂：明訂 PWA 網頁版金鑰以明文存於瀏覽器本機儲存、Android 版以 Keystore 加密）");
   body.appendChild(meta);
 
   h3("這個 App 是什麼");
@@ -2791,7 +2795,7 @@ refresh();
     "你儲存的公式清單（已儲存列表）",
     "你在公式詳情裡寫的備註",
     "你的待背列表與排序",
-    "你貼上的 Gemini API 金鑰（以 Android Keystore 加密儲存，不是明文；若加密儲存失敗，App 不會改存明文，會直接告訴你儲存失敗）",
+    "你貼上的 Gemini API 金鑰（Android 版以 Android Keystore 加密儲存，不是明文，加密失敗時 App 不會改存明文、會直接告訴你儲存失敗；PWA 網頁版沒有 Keystore，金鑰以明文存在該裝置瀏覽器的本機儲存裡，詳見下方「PWA 網頁版」段）",
     "影片分析報告的歷史紀錄",
     "2×2 Ortega 的勾選、已儲存與待背紀錄（與 3×3 分開計算）",
     "桌面小工具顯示用的進度與每日公式（存在 App 本機儲存空間，只供桌面小工具顯示，不外傳）"
@@ -2842,6 +2846,7 @@ refresh();
 
   h3("PWA 網頁版（iPhone / iPad）");
   p("Cube Helper 也有可加入主畫面的 PWA 網頁版。網頁版的紀錄存在該裝置瀏覽器的本機儲存裡，與 Android 版互不相通，也不會同步。清除瀏覽器的網站資料會刪除網頁版的本機紀錄。網頁版同樣沒有帳號、沒有廣告與追蹤，影片分析一樣使用你自備的 Gemini 金鑰。");
+  p("金鑰儲存方式不同，請注意：Android 版的金鑰以 Android Keystore 加密儲存；PWA 網頁版在瀏覽器裡執行，沒有 Keystore 可用，金鑰是以明文存在該瀏覽器的本機儲存（localStorage）裡，不會傳給開發者，但能讀取該裝置瀏覽器資料的人就可能看到它。建議網頁版使用一組專用的金鑰、不要在共用裝置上儲存金鑰，不用時在金鑰設定按「清除」，或清除瀏覽器的網站資料。");
 
   h3("政策變更");
   p("如果這份政策有修改，會更新本頁內容與生效日期。");
@@ -2930,7 +2935,7 @@ refresh();
     body.appendChild(list);
   }
 
-  body.appendChild(el("p", "cfop-privacy-meta", "生效日期：2026-12-12（2026-12-16 修訂：2×2 Ortega、桌面小工具與 PWA 網頁版）"));
+  body.appendChild(el("p", "cfop-privacy-meta", "生效日期：2026-12-12（2026-12-17 修訂：補公式與情況圖來源說明）"));
   p("歡迎使用 Cube Helper。使用本 App 即表示你同意以下條款；如果你不同意，請不要使用本 App。");
   p("未成年使用者應在家長或監護人的同意下使用本 App。");
 
@@ -2968,6 +2973,7 @@ refresh();
 
   h3("智慧財產");
   p("本 App 的程式與介面，權利歸開發者所有；魔方公式本身是通用的解法記號。第三方名稱與商標（例如 Google、Gemini）歸各自權利人所有。你修改的自訂公式、備註與上傳分析的影片，權利歸你所有；本 App 只在你按下分析時擷取畫面送出處理，不會主張你影片的任何權利。");
+  p("內容來源說明：3×3 CFOP 公式整理自 SpeedCube Arena 的 CFOP 公式表，經模擬器逐條驗證，其中部分公式為使轉動方向與情況圖一致而改寫（公式表頁尾有說明）；119 張 3×3 情況圖為開發者提供的圖檔；2×2 Ortega 公式與情況圖來源為一小時學盲解 Ortega 公式庫（1hrbld.tw，公式表頁尾有標示）。上述第三方內容的權利歸各自權利人所有，本 App 僅作個人練習整理與來源標示，不主張其權利；如權利人認為有侵害疑慮，請聯絡開發者處理。");
 
   h3("責任限制");
   p("在法律允許的最大範圍內，開發者不對因使用或無法使用本 App 所造成的任何間接、附帶或衍生損失負責，包括資料遺失（紀錄只存本機，換機/解除安裝/清除 App 資料後無法復原）、額度消耗或練習成果不如預期。");
@@ -3148,14 +3154,14 @@ refresh();
   function h3(t) { body.appendChild(el("h3", null, t)); }
   function p(t) { body.appendChild(el("p", null, t)); }
 
-  body.appendChild(el("p", "cfop-privacy-meta", "生效日期：2026-12-12（2026-12-16 修訂）"));
+  body.appendChild(el("p", "cfop-privacy-meta", "生效日期：2026-12-12（2026-12-17 修訂：PWA 金鑰明文儲存說明）"));
   p("本頁說明 Cube Helper 如何使用 Cookie 與類似的本機儲存技術。");
 
   h3("本 App 不使用 Cookie 追蹤你");
   p("本 App 不使用 Cookie 進行追蹤、廣告或使用分析，也不會用任何方式記錄你的瀏覽行為或把你的資料拿去做廣告投放。");
 
   h3("設定存在手機本機，不是 Cookie");
-  p("你的公式勾選紀錄、自訂公式、圖片方向、已儲存公式清單、公式備註、待背列表、2×2 Ortega 紀錄、分析報告歷史、桌面小工具顯示的進度/每日公式等，是保存在手機的本機儲存裡，不是 Cookie；Gemini 金鑰則以 Android Keystore 加密保存在手機裡，也不是 Cookie。這些資料不會傳送給開發者；只有在你按下影片分析時，擷取的影片畫面才會送到 Google Gemini 進行分析（詳見隱私權政策）。");
+  p("你的公式勾選紀錄、自訂公式、圖片方向、已儲存公式清單、公式備註、待背列表、2×2 Ortega 紀錄、分析報告歷史、桌面小工具顯示的進度/每日公式等，是保存在手機的本機儲存裡，不是 Cookie；Gemini 金鑰在 Android 版以 Android Keystore 加密保存在手機裡、PWA 網頁版以明文保存在瀏覽器本機儲存裡（詳見隱私權政策），也都不是 Cookie。這些資料不會傳送給開發者；只有在你按下影片分析時，擷取的影片畫面才會送到 Google Gemini 進行分析（詳見隱私權政策）。");
 
   h3("外部網站的 Cookie");
   p("當你點 App 裡的教學連結，前往 Google AI Studio 等外部網站時，那些服務可能使用它們自己的 Cookie，適用該服務的 Cookie 政策與隱私權政策，與本 App 無關。");
@@ -3247,7 +3253,7 @@ refresh();
   function p(t) { body.appendChild(el("p", null, t)); }
 
   h3("App");
-  p("Cube Helper，版本 7.13（2026-12-16 更新）。");
+  p("Cube Helper，版本 7.14（2026-12-17 更新）。");
   p("這是一個魔方公式記憶與影片 AI 分析工具：3×3 CFOP 公式 119 條與 2×2 Ortega 公式 13 條，可以勾選背好的公式、儲存與待背、修改成自己的版本，附桌面小工具（4×2、5×2 與 2×2 版）；紀錄只存本機、沒有同步功能；影片分析由使用者自備 Google Gemini 金鑰，擷取畫面送 Gemini 分析並給出練習建議。另有可加入主畫面的 PWA 網頁版（iPhone / iPad）。本 App 免費、無帳號、無廣告、無追蹤。");
 
   h3("開發者");
