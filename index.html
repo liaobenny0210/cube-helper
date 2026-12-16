@@ -3247,7 +3247,7 @@ refresh();
   function p(t) { body.appendChild(el("p", null, t)); }
 
   h3("App");
-  p("Cube Helper，版本 7.10（2026-12-16 更新）。");
+  p("Cube Helper，版本 7.11（2026-12-16 更新）。");
   p("這是一個魔方公式記憶與影片 AI 分析工具：3×3 CFOP 公式 119 條與 2×2 Ortega 公式 13 條，可以勾選背好的公式、儲存與待背、修改成自己的版本，附桌面小工具（4×2、5×2 與 2×2 版）；紀錄只存本機、沒有同步功能；影片分析由使用者自備 Google Gemini 金鑰，擷取畫面送 Gemini 分析並給出練習建議。另有可加入主畫面的 PWA 網頁版（iPhone / iPad）。本 App 免費、無帳號、無廣告、無追蹤。");
 
   h3("開發者");
@@ -4927,7 +4927,7 @@ refresh();
 
   document.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest(".cfop-save-btn") : null;
-    if (!btn) return;
+    if (!btn || btn.hasAttribute("data-ortega-toggle")) return; /* 2x2 按鈕同 class，由 ortega 處理 */
     e.stopPropagation();
     toggle(btn.getAttribute("data-save-id"));
   }, true);
@@ -6339,7 +6339,7 @@ refresh();
   document.addEventListener("click", function (e) {
     if (!e.target.closest) return;
     var btn = e.target.closest(".cfop-todo-btn, .cfop-detail-todo");
-    if (!btn) return;
+    if (!btn || btn.hasAttribute("data-ortega-toggle")) return; /* 2x2 按鈕同 class，由 ortega 處理 */
     e.stopPropagation();
     toggle(btn.getAttribute("data-todo-id"));
   }, true);
