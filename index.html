@@ -3247,7 +3247,7 @@ refresh();
   function p(t) { body.appendChild(el("p", null, t)); }
 
   h3("App");
-  p("Cube Helper，版本 7.8（2026-12-16 更新）。");
+  p("Cube Helper，版本 7.9（2026-12-16 更新）。");
   p("這是一個魔方公式記憶與影片 AI 分析工具：3×3 CFOP 公式 119 條與 2×2 Ortega 公式 13 條，可以勾選背好的公式、儲存與待背、修改成自己的版本，附桌面小工具（4×2、5×2 與 2×2 版）；紀錄只存本機、沒有同步功能；影片分析由使用者自備 Google Gemini 金鑰，擷取畫面送 Gemini 分析並給出練習建議。另有可加入主畫面的 PWA 網頁版（iPhone / iPad）。本 App 免費、無帳號、無廣告、無追蹤。");
 
   h3("開發者");
@@ -7476,9 +7476,9 @@ refresh();
       '<span class="ortega-alg alg">' + esc(c.alg) + '</span></span>' + btns + '</li>';
   }
 
-  var sectionFilter = "ALL", statusFilter = "all", query = "", restoreSearch = false;
+  var sectionFilter = "OLL", statusFilter = "all", query = "", restoreSearch = false;
   function matches(c) {
-    if (sectionFilter !== "ALL" && c.section !== sectionFilter) return false;
+    if (c.section !== sectionFilter) return false;
     if (statusFilter === "todo" && has("learned", c.id)) return false;
     if (statusFilter === "done" && !has("learned", c.id)) return false;
     if (query) {
@@ -7517,7 +7517,7 @@ refresh();
     h += '</div></header>' +
       '<nav class="tabs-bar ortega-tabs" aria-label="2×2 公式篩選">' +
       '<div class="section-tabs" role="tablist" aria-label="Ortega 分類">' +
-      [["OLL","OLL"],["PBL","PBL"],["ALL","全部"]].map(function(p){
+      [["OLL","OLL"],["PBL","PBL"]].map(function(p){
         return '<button type="button" class="section-tab" role="tab" data-ortega-section="' + p[0] +
           '" aria-selected="' + (sectionFilter===p[0]) + '">' + p[1] + '</button>';
       }).join("") + '</div>' +
