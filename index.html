@@ -3247,7 +3247,7 @@ refresh();
   function p(t) { body.appendChild(el("p", null, t)); }
 
   h3("App");
-  p("Cube Helper，版本 7.9（2026-12-16 更新）。");
+  p("Cube Helper，版本 7.10（2026-12-16 更新）。");
   p("這是一個魔方公式記憶與影片 AI 分析工具：3×3 CFOP 公式 119 條與 2×2 Ortega 公式 13 條，可以勾選背好的公式、儲存與待背、修改成自己的版本，附桌面小工具（4×2、5×2 與 2×2 版）；紀錄只存本機、沒有同步功能；影片分析由使用者自備 Google Gemini 金鑰，擷取畫面送 Gemini 分析並給出練習建議。另有可加入主畫面的 PWA 網頁版（iPhone / iPad）。本 App 免費、無帳號、無廣告、無追蹤。");
 
   h3("開發者");
@@ -5806,6 +5806,14 @@ refresh();
       if (detailEditor) { detailEditor.click(); return true; }
     }
     if (closeIfOpen("cfop-detail-overlay", "cfop-detail-close-btn")) return true;
+    /* 2x2 詳情（編輯器開著先關編輯器）／2x2 已儲存・待背列表 */
+    if (isVisible(byId("ortega-detail-overlay"))) {
+      var oEditor = byId("ortega-detail-overlay")
+        .querySelector('.editor [data-ortega-action="close"]');
+      if (oEditor) { oEditor.click(); return true; }
+    }
+    if (closeIfOpen("ortega-detail-overlay", "ortega-detail-close-btn")) return true;
+    if (closeIfOpen("ortega-list-overlay", "ortega-list-close-btn")) return true;
     /* 3. 已儲存列表／待背列表（詳情蓋在上面時第 2 步先關詳情） */
     if (closeIfOpen("cfop-saved-overlay", "cfop-saved-close-btn")) return true;
     if (closeIfOpen("cfop-todo-overlay", "cfop-todo-close-btn")) return true;
@@ -5943,12 +5951,13 @@ refresh();
     ["ortega-pbl-opp-opp","PBL","對角/對角","Opp/Opp","R2 U' B2 U2 R2 U' R2"]
   ];
   function ortegaCompute() {
-    var st = { learned: [], todo: [] };
+    var st = { learned: [], todo: [], custom: {} };
     try {
       var raw = window.localStorage.getItem("cfop-ortega-state-v1");
       if (raw) { var parsed = JSON.parse(raw);
         if (Array.isArray(parsed.learned)) st.learned = parsed.learned;
-        if (Array.isArray(parsed.todo)) st.todo = parsed.todo; }
+        if (Array.isArray(parsed.todo)) st.todo = parsed.todo;
+        if (parsed.custom && typeof parsed.custom === "object") st.custom = parsed.custom; }
     } catch (e) { /* 忽略 */ }
     var byId = {};
     ORTEGA.forEach(function (c) { byId[c[0]] = c; });
@@ -5970,7 +5979,7 @@ refresh();
       o2PblDone: pblDone, o2PblTotal: pblTotal,
       o2DailyId: daily ? daily[0] : "",
       o2DailyName: daily ? (daily[1] + " · " + daily[2] + "（" + daily[3] + "）") : "",
-      o2DailyAlg: daily ? daily[4] : "未加入"
+      o2DailyAlg: daily ? (st.custom[daily[0]] || daily[4]) : "未加入"
     };
   }
 
@@ -7392,16 +7401,21 @@ refresh();
  * 公式與 case 圖來自一小時學盲解 Ortega 公式庫（OLL 7 + PBL 6），
  * 圖為該頁每個 case 的 SVG 圖直接嵌入，方向與公式同頁對應。
  * 公式區左上角 3x3 / 2x2 下拉式選單；2x2 區比照 3x3 有頭部圖片/總進度圈/OLL/PBL 進度條，
- * 已儲存與待背與 3x3 分開計算與列表；2x2 勾選/儲存/待背存獨立 key，
+ * 公式列/詳情頁/編輯器版式配色與 3x3 一模一樣（重用 .row/.editor/.cfop-detail-* class，
+ * OLL 用 3x3 OLL 色、PBL 用 PLL 色），含改公式（2x2 模擬驗證/我的版本/還原/旋轉圖）與備註；
+ * 已儲存與待背與 3x3 分開計算與列表；2x2 紀錄存獨立 key，
  * 不動 3x3 既有紀錄。 */
 (function () {
   "use strict";
   var LS_KEY = "cfop-ortega-state-v1";
   var CASES = [{"id": "ortega-oll-antisune", "section": "OLL", "name": "角塊 3 翻", "alias": "Anti Sune", "alg": "R' U' R U' R' U2 R", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;\"><g id=\"Grid-Background\" serif:id=\"Grid Background\"><rect x=\"80\" y=\"80\" width=\"840\" height=\"840\" style=\"fill:#fdfbf5;stroke:#000;stroke-width:10px;\"></rect><path d=\"M80,500l840,0\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path d=\"M500,80l0,840\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></g><g id=\"OLL\"><g id=\"sune\"><g id=\"Face-Color\" serif:id=\"Face Color\"><rect id=\"Up---L\" serif:id=\"Up - L\" x=\"80\" y=\"80\" width=\"420\" height=\"420\" style=\"fill:#fbe251;stroke:#000;stroke-width:10px;\"></rect></g><g id=\"Side-Color\" serif:id=\"Side Color\"><path id=\"Right---D\" serif:id=\"Right - D\" d=\"M980,910l-0,-400l-40,-0l-0,400l40,-0Z\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></path><rect id=\"Down---L\" serif:id=\"Down - L\" x=\"90\" y=\"940\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect><rect id=\"Up---R\" serif:id=\"Up - R\" x=\"510\" y=\"20\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect></g></g></g></svg>"}, {"id": "ortega-oll-h", "section": "OLL", "name": "角塊 4 翻", "alias": "H", "alg": "R2 U2 R U2 R2", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;\"><g id=\"Grid-Background\" serif:id=\"Grid Background\"><rect x=\"80\" y=\"80\" width=\"840\" height=\"840\" style=\"fill:#fdfbf5;stroke:#000;stroke-width:10px;\"></rect><path d=\"M80,500l840,0\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path d=\"M500,80l0,840\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></g><g id=\"OLL\"><g id=\"h\"><g id=\"Side-Color\" serif:id=\"Side Color\"><rect id=\"Down---R\" serif:id=\"Down - R\" x=\"510\" y=\"940\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect><rect id=\"Down---L\" serif:id=\"Down - L\" x=\"90\" y=\"940\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect><rect id=\"Up---R\" serif:id=\"Up - R\" x=\"510\" y=\"20\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect><rect id=\"Up---L\" serif:id=\"Up - L\" x=\"90\" y=\"20\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect></g></g></g></svg>"}, {"id": "ortega-oll-l", "section": "OLL", "name": "角塊 2 翻", "alias": "L", "alg": "F R U' R' U' R U R' F'", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;\"><g id=\"Grid-Background\" serif:id=\"Grid Background\"><rect x=\"80\" y=\"80\" width=\"840\" height=\"840\" style=\"fill:#fdfbf5;stroke:#000;stroke-width:10px;\"></rect><path d=\"M80,500l840,0\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path d=\"M500,80l0,840\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></g><g id=\"OLL\"><g id=\"l\"><g id=\"Face-Color\" serif:id=\"Face Color\"><rect id=\"Down---R\" serif:id=\"Down - R\" x=\"500\" y=\"500\" width=\"420\" height=\"420\" style=\"fill:#fbe251;stroke:#000;stroke-width:10px;\"></rect><rect id=\"Up---L\" serif:id=\"Up - L\" x=\"80\" y=\"80\" width=\"420\" height=\"420\" style=\"fill:#fbe251;stroke:#000;stroke-width:10px;\"></rect></g><g id=\"Side-Color\" serif:id=\"Side Color\"><path id=\"Right---U\" serif:id=\"Right - U\" d=\"M980,490l0,-400l-40,-0l0,400l40,0Z\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></path><rect id=\"Down---L\" serif:id=\"Down - L\" x=\"90\" y=\"940\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect></g></g></g></svg>"}, {"id": "ortega-oll-p", "section": "OLL", "name": "角塊 2 翻", "alias": "P", "alg": "F R U R' U' F'", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;\"><g id=\"Grid-Background\" serif:id=\"Grid Background\"><rect x=\"80\" y=\"80\" width=\"840\" height=\"840\" style=\"fill:#fdfbf5;stroke:#000;stroke-width:10px;\"></rect><path d=\"M80,500l840,0\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path d=\"M500,80l0,840\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></g><g id=\"OLL\"><g id=\"p\"><g id=\"Face-Color\" serif:id=\"Face Color\"><rect id=\"Down---R\" serif:id=\"Down - R\" x=\"500\" y=\"500\" width=\"420\" height=\"420\" style=\"fill:#fbe251;stroke:#000;stroke-width:10px;\"></rect><rect id=\"Up---R\" serif:id=\"Up - R\" x=\"500\" y=\"80\" width=\"420\" height=\"420\" style=\"fill:#fbe251;stroke:#000;stroke-width:10px;\"></rect></g><g id=\"Side-Color\" serif:id=\"Side Color\"><path id=\"Left---D\" serif:id=\"Left - D\" d=\"M60,910l0,-400l-40,-0l0,400l40,-0Z\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></path><path id=\"Left---U\" serif:id=\"Left - U\" d=\"M60,490l0,-400l-40,-0l0,400l40,0Z\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></path></g></g></g></svg>"}, {"id": "ortega-oll-pi", "section": "OLL", "name": "角塊 4 翻", "alias": "Pi", "alg": "F R U R' U' R U R' U' F'", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;\"><g id=\"Grid-Background\" serif:id=\"Grid Background\"><rect x=\"80\" y=\"80\" width=\"840\" height=\"840\" style=\"fill:#fdfbf5;stroke:#000;stroke-width:10px;\"></rect><path d=\"M80,500l840,0\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path d=\"M500,80l0,840\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></g><g id=\"OLL\"><g id=\"pi\"><g id=\"Side-Color\" serif:id=\"Side Color\"><path id=\"Left---D\" serif:id=\"Left - D\" d=\"M60,910l0,-400l-40,-0l0,400l40,-0Z\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></path><path id=\"Left---U\" serif:id=\"Left - U\" d=\"M60,490l0,-400l-40,-0l0,400l40,0Z\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></path><rect id=\"Down---R\" serif:id=\"Down - R\" x=\"510\" y=\"940\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect><rect id=\"Up---R\" serif:id=\"Up - R\" x=\"510\" y=\"20\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect></g></g></g></svg>"}, {"id": "ortega-oll-sune", "section": "OLL", "name": "角塊 3 翻", "alias": "Sune", "alg": "R U R' U R U2 R'", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;\"><g id=\"Grid-Background\" serif:id=\"Grid Background\"><rect x=\"80\" y=\"80\" width=\"840\" height=\"840\" style=\"fill:#fdfbf5;stroke:#000;stroke-width:10px;\"></rect><path d=\"M80,500l840,0\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path d=\"M500,80l0,840\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></g><g id=\"OLL\"><g id=\"anti-sune\" serif:id=\"anti sune\"><g id=\"Face-Color\" serif:id=\"Face Color\"><rect id=\"Down---L\" serif:id=\"Down - L\" x=\"81\" y=\"500\" width=\"420\" height=\"420\" style=\"fill:#fbe251;stroke:#000;stroke-width:10px;\"></rect></g><g id=\"Side-Color\" serif:id=\"Side Color\"><path id=\"Right---U\" serif:id=\"Right - U\" d=\"M980,490l0,-400l-40,-0l0,400l40,0Z\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></path><rect id=\"Down---R\" serif:id=\"Down - R\" x=\"510\" y=\"940\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect><rect id=\"Up---L\" serif:id=\"Up - L\" x=\"90\" y=\"20\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect></g></g></g></svg>"}, {"id": "ortega-oll-t", "section": "OLL", "name": "角塊 2 翻", "alias": "T", "alg": "R U R' U' R' F R F'", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;\"><g id=\"Grid-Background\" serif:id=\"Grid Background\"><rect x=\"80\" y=\"80\" width=\"840\" height=\"840\" style=\"fill:#fdfbf5;stroke:#000;stroke-width:10px;\"></rect><path d=\"M80,500l840,0\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path d=\"M500,80l0,840\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></g><g id=\"OLL\"><g id=\"t\"><g id=\"Face-Color\" serif:id=\"Face Color\"><rect id=\"Down---R\" serif:id=\"Down - R\" x=\"500\" y=\"500\" width=\"420\" height=\"420\" style=\"fill:#fbe251;stroke:#000;stroke-width:10px;\"></rect><rect id=\"Up---R\" serif:id=\"Up - R\" x=\"500\" y=\"80\" width=\"420\" height=\"420\" style=\"fill:#fbe251;stroke:#000;stroke-width:10px;\"></rect></g><g id=\"Side-Color\" serif:id=\"Side Color\"><rect id=\"Down---L\" serif:id=\"Down - L\" x=\"90\" y=\"940\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect><rect id=\"Up---L\" serif:id=\"Up - L\" x=\"90\" y=\"20\" width=\"400\" height=\"40\" style=\"fill:#fbe251;stroke:#000;stroke-width:8px;\"></rect></g></g></g></svg>"}, {"id": "ortega-pbl-diag", "section": "PBL", "name": "上層斜角換", "alias": "Diag", "alg": "F R U' R' U' R U R' F' R U R' U' R' F R F'", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:1.5;\"><g id=\"_2x2\" serif:id=\"2x2\"><path d=\"M353.559,50l0,561.034\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path id=\"Back\" d=\"M897.663,708.924l26.337,-575.049l-570.441,-83.875l0,561.034l544.104,97.89Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Down\"><path d=\"M496.852,774.001l-127.726,114.43l-290.593,-61.008l138.553,-108.475l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M778.691,829.462l-118.973,120.538l-290.592,-61.569l127.726,-114.43l281.839,55.461Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M496.852,774.001l127.272,-114.022l-270.565,-48.945l-136.473,107.914l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M897.663,708.924l-118.972,120.538l-281.839,-55.461l127.272,-114.022l273.539,48.945Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path></g><path id=\"Left\" d=\"M353.559,50l-277.559,183.61l2.533,593.813l275.026,-216.389l0,-561.034Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Up\"><path d=\"M509.961,180.707l119.212,-90.182l-275.614,-40.525l-132.278,87.504l288.68,43.203Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M812.427,225.974l111.573,-92.099l-294.827,-43.35l-119.212,90.182l302.466,45.267Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M76,233.61l297.745,50.143l136.216,-103.046l-288.68,-43.203l-145.281,96.106Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M679.958,335.322l132.469,-109.348l-302.466,-45.267l-136.216,103.046l306.213,51.569Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path></g></g><g id=\"PLL\"><g id=\"diag\"><g><path d=\"M609.042,270.823l-196.7,-171.697\" style=\"fill:none;\"></path><path d=\"M527.879,249.754l81.163,21.069l-31.842,-77.571c1.795,26.455 -22.865,54.707 -49.321,56.502Z\" style=\"fill:#e06c6c;\"></path><path d=\"M444.184,176.697l-31.842,-77.571l81.163,21.069c-26.456,1.796 -51.116,30.047 -49.321,56.502Z\" style=\"fill:#e06c6c;\"></path><path d=\"M563.84,231.367c-31.882,-27.829 -74.414,-64.955 -106.296,-92.785\" style=\"fill:none;stroke:#e06c6c;stroke-width:25px;stroke-linejoin:round;\"></path></g></g></g><path id=\"Front-Right-Line\" serif:id=\"Front-Right Line\" d=\"M679.958,335.322l-20.24,614.678\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></svg>"}, {"id": "ortega-pbl-diag-diag", "section": "PBL", "name": "斜角/斜角", "alias": "Diag/Diag", "alg": "R2 F2 R2", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:1.5;\"><g id=\"_2x2\" serif:id=\"2x2\"><path d=\"M353.559,50l0,561.034\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path id=\"Back\" d=\"M897.663,708.924l26.337,-575.049l-570.441,-83.875l0,561.034l544.104,97.89Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Down\"><path d=\"M496.852,774.001l-127.726,114.43l-290.593,-61.008l138.553,-108.475l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M778.691,829.462l-118.973,120.538l-290.592,-61.569l127.726,-114.43l281.839,55.461Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M496.852,774.001l127.272,-114.022l-270.565,-48.945l-136.473,107.914l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M897.663,708.924l-118.972,120.538l-281.839,-55.461l127.272,-114.022l273.539,48.945Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path></g><path id=\"Left\" d=\"M353.559,50l-277.559,183.61l2.533,593.813l275.026,-216.389l0,-561.034Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Up\"><path d=\"M509.961,180.707l119.212,-90.182l-275.614,-40.525l-132.278,87.504l288.68,43.203Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M812.427,225.974l111.573,-92.099l-294.827,-43.35l-119.212,90.182l302.466,45.267Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M76,233.61l297.745,50.143l136.216,-103.046l-288.68,-43.203l-145.281,96.106Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M679.958,335.322l132.469,-109.348l-302.466,-45.267l-136.216,103.046l306.213,51.569Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path></g></g><g id=\"PLL\"><g id=\"diag-diag\" serif:id=\"diag diag\"><g><path d=\"M403.699,668.058l195.209,216.228\" style=\"fill:none;\"></path><path d=\"M481.792,698.599l-78.093,-30.541l22.423,80.799c1.353,-26.482 29.188,-51.611 55.67,-50.258Z\" style=\"fill:#7791e5;\"></path><path d=\"M576.485,803.487l22.423,80.799l-78.093,-30.541c26.482,1.353 54.317,-23.776 55.67,-50.258Z\" style=\"fill:#7791e5;\"></path><path d=\"M443.906,712.594c33.579,37.194 81.216,89.961 114.795,127.156\" style=\"fill:none;stroke:#7791e5;stroke-width:25px;stroke-linejoin:round;\"></path></g><g><path d=\"M609.042,270.823l-196.7,-171.697\" style=\"fill:none;\"></path><path d=\"M527.879,249.754l81.163,21.069l-31.842,-77.571c1.795,26.455 -22.865,54.707 -49.321,56.502Z\" style=\"fill:#e06c6c;\"></path><path d=\"M444.184,176.697l-31.842,-77.571l81.163,21.069c-26.456,1.796 -51.116,30.047 -49.321,56.502Z\" style=\"fill:#e06c6c;\"></path><path d=\"M563.84,231.367c-31.882,-27.829 -74.414,-64.955 -106.296,-92.785\" style=\"fill:none;stroke:#e06c6c;stroke-width:25px;stroke-linejoin:round;\"></path></g></g></g><path id=\"Front-Right-Line\" serif:id=\"Front-Right Line\" d=\"M679.958,335.322l-20.24,614.678\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></svg>"}, {"id": "ortega-pbl-diag-opp", "section": "PBL", "name": "斜角/對角", "alias": "Diag/Opp", "alg": "R2 U R2 U' R2 U R2 U' R2", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:1.5;\"><g id=\"_2x2\" serif:id=\"2x2\"><path d=\"M353.559,50l0,561.034\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path id=\"Back\" d=\"M897.663,708.924l26.337,-575.049l-570.441,-83.875l0,561.034l544.104,97.89Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Down\"><path d=\"M496.852,774.001l-127.726,114.43l-290.593,-61.008l138.553,-108.475l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M778.691,829.462l-118.973,120.538l-290.592,-61.569l127.726,-114.43l281.839,55.461Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M496.852,774.001l127.272,-114.022l-270.565,-48.945l-136.473,107.914l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M897.663,708.924l-118.972,120.538l-281.839,-55.461l127.272,-114.022l273.539,48.945Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path></g><path id=\"Left\" d=\"M353.559,50l-277.559,183.61l2.533,593.813l275.026,-216.389l0,-561.034Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Up\"><path d=\"M509.961,180.707l119.212,-90.182l-275.614,-40.525l-132.278,87.504l288.68,43.203Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M812.427,225.974l111.573,-92.099l-294.827,-43.35l-119.212,90.182l302.466,45.267Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M76,233.61l297.745,50.143l136.216,-103.046l-288.68,-43.203l-145.281,96.106Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M679.958,335.322l132.469,-109.348l-302.466,-45.267l-136.216,103.046l306.213,51.569Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path></g></g><g id=\"PLL\"><g id=\"diag-opp\" serif:id=\"diag opp\"><g><path d=\"M720.797,710.817l-169.265,171.677\" style=\"fill:none;\"></path><path d=\"M694.844,790.552l25.953,-79.735l-79.36,27.078c26.516,-0.187 53.22,26.141 53.407,52.657Z\" style=\"fill:#7791e5;\"></path><path d=\"M630.892,855.416l-79.36,27.078l25.953,-79.735c0.188,26.516 26.891,52.844 53.407,52.657Z\" style=\"fill:#7791e5;\"></path><path d=\"M678.672,753.542c-25.94,26.31 -59.075,59.917 -85.015,86.227\" style=\"fill:none;stroke:#7791e5;stroke-width:25px;stroke-linejoin:round;\"></path></g><g><path d=\"M609.042,270.823l-196.7,-171.697\" style=\"fill:none;\"></path><path d=\"M527.879,249.754l81.163,21.069l-31.842,-77.571c1.795,26.455 -22.865,54.707 -49.321,56.502Z\" style=\"fill:#e06c6c;\"></path><path d=\"M444.184,176.697l-31.842,-77.571l81.163,21.069c-26.456,1.796 -51.116,30.047 -49.321,56.502Z\" style=\"fill:#e06c6c;\"></path><path d=\"M563.84,231.367c-31.882,-27.829 -74.414,-64.955 -106.296,-92.785\" style=\"fill:none;stroke:#e06c6c;stroke-width:25px;stroke-linejoin:round;\"></path></g></g></g><path id=\"Front-Right-Line\" serif:id=\"Front-Right Line\" d=\"M679.958,335.322l-20.24,614.678\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></svg>"}, {"id": "ortega-pbl-opp", "section": "PBL", "name": "上層對角換", "alias": "Opp", "alg": "R U R' F' R U R' U' R' F R2 U' R'", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:1.5;\"><g id=\"_2x2\" serif:id=\"2x2\"><path d=\"M353.559,50l0,561.034\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path id=\"Back\" d=\"M897.663,708.924l26.337,-575.049l-570.441,-83.875l0,561.034l544.104,97.89Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Down\"><path d=\"M496.852,774.001l-127.726,114.43l-290.593,-61.008l138.553,-108.475l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M778.691,829.462l-118.973,120.538l-290.592,-61.569l127.726,-114.43l281.839,55.461Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M496.852,774.001l127.272,-114.022l-270.565,-48.945l-136.473,107.914l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M897.663,708.924l-118.972,120.538l-281.839,-55.461l127.272,-114.022l273.539,48.945Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path></g><path id=\"Left\" d=\"M353.559,50l-277.559,183.61l2.533,593.813l275.026,-216.389l0,-561.034Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Up\"><path d=\"M509.961,180.707l119.212,-90.182l-275.614,-40.525l-132.278,87.504l288.68,43.203Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M812.427,225.974l111.573,-92.099l-294.827,-43.35l-119.212,90.182l302.466,45.267Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M76,233.61l297.745,50.143l136.216,-103.046l-288.68,-43.203l-145.281,96.106Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M679.958,335.322l132.469,-109.348l-302.466,-45.267l-136.216,103.046l306.213,51.569Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path></g></g><g id=\"PLL\"><g id=\"opp\"><g><path d=\"M574.481,273.449l165.751,-132.368\" style=\"fill:none;\"></path><path d=\"M609.685,197.344l-35.204,76.105l82.006,-17.499c-26.352,-2.951 -49.753,-32.254 -46.802,-58.606Z\" style=\"fill:#e06c6c;\"></path><path d=\"M658.226,158.58l82.006,-17.499l-35.204,76.104c2.95,-26.351 -20.451,-55.654 -46.802,-58.605Z\" style=\"fill:#e06c6c;\"></path><path d=\"M621.365,236.007c22.527,-17.989 49.456,-39.495 71.983,-57.485\" style=\"fill:none;stroke:#e06c6c;stroke-width:25px;stroke-linejoin:round;\"></path></g></g></g><path id=\"Front-Right-Line\" serif:id=\"Front-Right Line\" d=\"M679.958,335.322l-20.24,614.678\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></svg>"}, {"id": "ortega-pbl-opp-diag", "section": "PBL", "name": "對角/斜角", "alias": "Opp/Diag", "alg": "R' F R' F2 R U' R", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:1.5;\"><g id=\"_2x2\" serif:id=\"2x2\"><path d=\"M353.559,50l0,561.034\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path id=\"Back\" d=\"M897.663,708.924l26.337,-575.049l-570.441,-83.875l0,561.034l544.104,97.89Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Down\"><path d=\"M496.852,774.001l-127.726,114.43l-290.593,-61.008l138.553,-108.475l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M778.691,829.462l-118.973,120.538l-290.592,-61.569l127.726,-114.43l281.839,55.461Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M496.852,774.001l127.272,-114.022l-270.565,-48.945l-136.473,107.914l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M897.663,708.924l-118.972,120.538l-281.839,-55.461l127.272,-114.022l273.539,48.945Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path></g><path id=\"Left\" d=\"M353.559,50l-277.559,183.61l2.533,593.813l275.026,-216.389l0,-561.034Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Up\"><path d=\"M509.961,180.707l119.212,-90.182l-275.614,-40.525l-132.278,87.504l288.68,43.203Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M812.427,225.974l111.573,-92.099l-294.827,-43.35l-119.212,90.182l302.466,45.267Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M76,233.61l297.745,50.143l136.216,-103.046l-288.68,-43.203l-145.281,96.106Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M679.958,335.322l132.469,-109.348l-302.466,-45.267l-136.216,103.046l306.213,51.569Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path></g></g><g id=\"PLL\"><g id=\"opp-diag\" serif:id=\"opp diag\"><g><path d=\"M403.699,668.058l195.209,216.228\" style=\"fill:none;\"></path><path d=\"M481.792,698.599l-78.093,-30.541l22.423,80.799c1.353,-26.482 29.188,-51.611 55.67,-50.258Z\" style=\"fill:#7791e5;\"></path><path d=\"M576.485,803.487l22.423,80.799l-78.093,-30.541c26.482,1.353 54.317,-23.776 55.67,-50.258Z\" style=\"fill:#7791e5;\"></path><path d=\"M443.906,712.594c33.579,37.194 81.216,89.961 114.795,127.156\" style=\"fill:none;stroke:#7791e5;stroke-width:25px;stroke-linejoin:round;\"></path></g><g><path d=\"M765.234,164.167l-376.705,-58.554\" style=\"fill:none;\"></path><path d=\"M685.364,189.703l79.87,-25.536l-68.351,-48.574c15.648,21.407 9.888,58.462 -11.519,74.11Z\" style=\"fill:#e06c6c;\"></path><path d=\"M456.879,154.188l-68.35,-48.575l79.87,-25.536c-21.407,15.648 -27.167,52.703 -11.52,74.111Z\" style=\"fill:#e06c6c;\"></path><path d=\"M705.945,154.951c-70.535,-10.963 -187.592,-29.158 -258.128,-40.122\" style=\"fill:none;stroke:#e06c6c;stroke-width:25px;stroke-linejoin:round;\"></path></g></g></g><path id=\"Front-Right-Line\" serif:id=\"Front-Right Line\" d=\"M679.958,335.322l-20.24,614.678\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></svg>"}, {"id": "ortega-pbl-opp-opp", "section": "PBL", "name": "對角/對角", "alias": "Opp/Opp", "alg": "R2 U' B2 U2 R2 U' R2", "svg": "<svg class=\"brxe-qxnxoa brxe-svg\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:serif=\"http://www.serif.com/\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1000 1000\" version=\"1.1\" xml:space=\"preserve\" style=\"fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:1.5;\"><g id=\"_2x2\" serif:id=\"2x2\"><path d=\"M353.559,50l0,561.034\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path><path id=\"Back\" d=\"M897.663,708.924l26.337,-575.049l-570.441,-83.875l0,561.034l544.104,97.89Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Down\"><path d=\"M496.852,774.001l-127.726,114.43l-290.593,-61.008l138.553,-108.475l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M778.691,829.462l-118.973,120.538l-290.592,-61.569l127.726,-114.43l281.839,55.461Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M496.852,774.001l127.272,-114.022l-270.565,-48.945l-136.473,107.914l279.766,55.053Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path><path d=\"M897.663,708.924l-118.972,120.538l-281.839,-55.461l127.272,-114.022l273.539,48.945Z\" style=\"fill:#fafafa;stroke:#000;stroke-width:10px;\"></path></g><path id=\"Left\" d=\"M353.559,50l-277.559,183.61l2.533,593.813l275.026,-216.389l0,-561.034Z\" style=\"fill:#b3b3b3;stroke:#000;stroke-width:10px;\"></path><g id=\"Up\"><path d=\"M509.961,180.707l119.212,-90.182l-275.614,-40.525l-132.278,87.504l288.68,43.203Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M812.427,225.974l111.573,-92.099l-294.827,-43.35l-119.212,90.182l302.466,45.267Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M76,233.61l297.745,50.143l136.216,-103.046l-288.68,-43.203l-145.281,96.106Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path><path d=\"M679.958,335.322l132.469,-109.348l-302.466,-45.267l-136.216,103.046l306.213,51.569Z\" style=\"fill:#efef8f;stroke:#000;stroke-width:10px;stroke-linejoin:round;\"></path></g></g><g id=\"PLL\"><g id=\"opp-opp\" serif:id=\"opp opp\"><g><path d=\"M384.616,681.011l358.346,67.883\" style=\"fill:none;\"></path><path d=\"M465.285,658.126l-80.669,22.885l66.71,50.804c-14.933,-21.912 -7.953,-58.757 13.959,-73.689Z\" style=\"fill:#7791e5;\"></path><path d=\"M676.253,698.09l66.709,50.804l-80.669,22.886c21.913,-14.933 28.892,-51.778 13.96,-73.69Z\" style=\"fill:#7791e5;\"></path><path d=\"M443.568,692.178c66.482,12.594 173.961,32.955 240.443,45.549\" style=\"fill:none;stroke:#7791e5;stroke-width:25px;stroke-linejoin:round;\"></path></g><g><path d=\"M765.234,164.167l-376.705,-58.554\" style=\"fill:none;\"></path><path d=\"M685.364,189.703l79.87,-25.536l-68.351,-48.574c15.648,21.407 9.888,58.462 -11.519,74.11Z\" style=\"fill:#e06c6c;\"></path><path d=\"M456.879,154.188l-68.35,-48.575l79.87,-25.536c-21.407,15.648 -27.167,52.703 -11.52,74.111Z\" style=\"fill:#e06c6c;\"></path><path d=\"M705.945,154.951c-70.535,-10.963 -187.592,-29.158 -258.128,-40.122\" style=\"fill:none;stroke:#e06c6c;stroke-width:25px;stroke-linejoin:round;\"></path></g></g></g><path id=\"Front-Right-Line\" serif:id=\"Front-Right Line\" d=\"M679.958,335.322l-20.24,614.678\" style=\"fill:none;stroke:#000;stroke-width:10px;\"></path></svg>"}];
-  var state = { learned: [], saved: [], todo: [] };
+  var state = { learned: [], saved: [], todo: [], custom: {}, notes: {}, rotations: {} };
   try {
     var raw = window.localStorage.getItem(LS_KEY);
-    if (raw) { var p = JSON.parse(raw); ["learned","saved","todo"].forEach(function(k){ if (Array.isArray(p[k])) state[k]=p[k]; }); }
+    if (raw) { var p = JSON.parse(raw);
+      ["learned","saved","todo"].forEach(function(k){ if (Array.isArray(p[k])) state[k]=p[k]; });
+      ["custom","notes","rotations"].forEach(function(k){ if (p[k] && typeof p[k]==="object") state[k]=p[k]; });
+    }
   } catch (e) {}
   function save() { try { window.localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
   function has(k,id){ return state[k].indexOf(id)>=0; }
@@ -7409,6 +7423,119 @@ refresh();
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   function byId(id){ for (var i=0;i<CASES.length;i++) if (CASES[i].id===id) return CASES[i]; return null; }
   function validList(k){ return state[k].filter(function(id){ return !!byId(id); }); }
+  function customAlg(id){ return state.custom[id] || null; }
+  function effectiveAlg(c){ return customAlg(c.id) || c.alg; }
+  function noteOf(id){ return state.notes[id] || ""; }
+  function hasNote(id){ return noteOf(id).trim().length > 0; }
+  function rotOf(id){ return ((state.rotations[id]||0)%4+4)%4; }
+  /* 配色比照 3x3：OLL 用 3x3 OLL 色、PBL 用 PLL 色（原始色碼，
+     theme 覆寫跟 3x3 完全一致） */
+  function secColor(sec){ return sec === "OLL" ? "#f5c518" : "#e23b3b"; }
+  var BOOKMARK_ON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="#22d3ee" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round"/></svg>';
+  var BOOKMARK_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  var LIST_ON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.6" fill="#22d3ee" stroke="none"/><circle cx="4.5" cy="12" r="1.6" fill="#22d3ee" stroke="none"/><circle cx="4.5" cy="18" r="1.6" fill="#22d3ee" stroke="none"/></g></svg>';
+  var LIST_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.4" fill="currentColor" stroke="none"/></g></svg>';
+  var HANDLE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></g></svg>';
+
+  /* ---------- 2x2 模擬器（改公式驗證，比照 3x3 直接判定） ----------
+   * 起始情況 = 原版公式的逆操作作用在還原狀態（方向已對照情況圖
+   * 驗證：Sune/Anti Sune 黃色角位置與圖一致）；圖片旋轉 rot 等於
+   * 先轉 rot 次 y。OLL 通過 = 頂面全黃且底面全白（方向完成）；
+   * PBL 通過 = 整顆完全解好（顏色位置都對，不接受尾巴多轉 U）。 */
+  function simSolved() {
+    var st = [];
+    [-1,1].forEach(function(x){ [-1,1].forEach(function(y){ [-1,1].forEach(function(z){
+      st.push({p:[x,y,z], n:[x,0,0], c:x>0?"R":"L"});
+      st.push({p:[x,y,z], n:[0,y,0], c:y>0?"U":"D"});
+      st.push({p:[x,y,z], n:[0,0,z], c:z>0?"F":"B"});
+    }); }); });
+    return st;
+  }
+  function simRot(v, axis, steps) {
+    var x=v[0], y=v[1], z=v[2], t;
+    for (var i=0;i<((steps%4)+4)%4;i++) {
+      if (axis===0) { t=y; y=z; z=-t; }
+      else if (axis===1) { t=x; x=-z; z=t; }
+      else { t=x; x=y; y=-t; }
+    }
+    return [x,y,z];
+  }
+  var SIM_MOVES = { R:[0,1,1], L:[0,-1,3], U:[1,1,1], D:[1,-1,3], F:[2,1,1], B:[2,-1,3],
+    r:[0,0,1], l:[0,0,3], u:[1,0,1], d:[1,0,3], f:[2,0,1], b:[2,0,3],
+    x:[0,0,1], y:[1,0,1], z:[2,0,1] };
+  function simApply(st, tokens) {
+    var out = st.map(function(s){ return {p:s.p.slice(), n:s.n.slice(), c:s.c}; });
+    tokens.forEach(function(tok){
+      var mv = SIM_MOVES[tok.charAt(0)];
+      if (!mv) return;
+      var steps = mv[2];
+      if (tok.charAt(1)==="'") steps = (-steps)%4;
+      else if (tok.charAt(1)==="2") steps = (steps*2)%4;
+      out.forEach(function(s){
+        if (mv[1]===0 || s.p[mv[0]]===mv[1]) {
+          s.p = simRot(s.p, mv[0], steps);
+          s.n = simRot(s.n, mv[0], steps);
+        }
+      });
+    });
+    return out;
+  }
+  function invertTokens(tokens) {
+    return tokens.slice().reverse().map(function(t){
+      if (t.charAt(1)==="'") return t.charAt(0);
+      if (t.charAt(1)==="2") return t;
+      return t + "'";
+    });
+  }
+  function parseTokens(text) {
+    var s = String(text||"").replace(/[′’‘`´]/g, "'");
+    var tokens = [], invalid = [], i = 0;
+    while (i < s.length) {
+      var ch = s.charAt(i);
+      if (/\s/.test(ch) || "()[],".indexOf(ch) >= 0) { i++; continue; }
+      var letter = null;
+      if ("RLUDFBrludfbxyz".indexOf(ch) >= 0) {
+        letter = ch; i++;
+        if ("RLUDFB".indexOf(ch) >= 0 && s.charAt(i) === "w") { letter = ch.toLowerCase(); i++; }
+      } else if ("XYZ".indexOf(ch) >= 0) { letter = ch.toLowerCase(); i++; }
+      else { if (invalid.indexOf(ch) < 0) invalid.push(ch); i++; continue; }
+      var primes = 0, dbl = false;
+      while (i < s.length && (s.charAt(i) === "'" || s.charAt(i) === "2")) {
+        if (s.charAt(i) === "'") primes++; else dbl = true;
+        i++;
+      }
+      tokens.push(letter + (dbl ? "2" : (primes % 2 === 1 ? "'" : "")));
+    }
+    return { tokens: tokens.slice(0, 60), invalid: invalid };
+  }
+  function validate2x2(c, tokens) {
+    if (!tokens.length)
+      return { ok:false, problems:["還沒有輸入公式，先用下面的代號鍵盤輸入。"] };
+    if (tokens.length > 60)
+      return { ok:false, problems:["公式太長了（超過 60 步），應該是中間多打了。"] };
+    var start = simApply(simSolved(), invertTokens(parseTokens(c.alg).tokens));
+    var rot = rotOf(c.id);
+    if (rot) start = simApply(start, Array(rot).fill("y"));
+    var end = simApply(start, tokens);
+    function faceColor(n) {
+      return end.filter(function(s){ return s.n[0]===n[0]&&s.n[1]===n[1]&&s.n[2]===n[2]; })
+        .map(function(s){ return s.c; });
+    }
+    var top = faceColor([0,1,0]), bot = faceColor([0,-1,0]);
+    var problems = [];
+    if (c.section === "OLL") {
+      if (!top.every(function(x){return x==="U";}))
+        problems.push("頂面還沒有全部翻成黃色，再對照圖檢查一次代號。");
+      if (!bot.every(function(x){return x==="D";}))
+        problems.push("底面被弄亂了：Ortega OLL 轉完底面應該還是全白。");
+    } else {
+      var want = { "0,1,0":"U", "0,-1,0":"D", "1,0,0":"R", "-1,0,0":"L", "0,0,1":"F", "0,0,-1":"B" };
+      var solvedAll = end.every(function(s){ return want[s.n.join(",")] === s.c; });
+      if (!solvedAll)
+        problems.push("轉完魔方沒有完全解好，位置或方向還差一點。");
+    }
+    return { ok: problems.length === 0, problems: problems };
+  }
 
   var css = document.createElement("style");
   css.textContent = [
@@ -7417,31 +7544,24 @@ refresh();
     ".ortega-select-wrap{position:relative;display:inline-flex}",
     ".ortega-select-wrap::after{content:'';position:absolute;right:1rem;top:50%;width:.55rem;height:.55rem;border-right:2px solid var(--on-accent);border-bottom:2px solid var(--on-accent);transform:translateY(-70%) rotate(45deg);pointer-events:none}",
     ".ortega-select option{background:var(--surface);color:var(--text)}",
-    ".ortega-entry{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1rem}",
-    ".ortega-row{display:flex;align-items:center;gap:.75rem;padding:.625rem .75rem;margin:0 0 .5rem;border:1px solid var(--border);border-radius:1rem;background:var(--surface)}",
-    ".ortega-row.learned{border-color:var(--accent)}",
-    ".ortega-img{width:4rem;height:4rem;flex:none;border-radius:.5rem;overflow:hidden;background:#fdfbf5}",
-    ".ortega-img svg{width:100%;height:100%;display:block}",
-    ".ortega-text{flex:1;min-width:0}.ortega-name{font-weight:700}",
-    ".ortega-alias{color:var(--dim);margin-left:.5rem;font-size:.875rem}",
-    ".ortega-alg{display:block;margin-top:.15rem;word-break:break-word}",
-    ".ortega-btns{display:flex;flex-direction:column;gap:.375rem;flex:none}",
-    ".ortega-btns button{min-height:2.25rem;padding:0 .7rem;border-radius:999px;font-size:.875rem}",
-    ".ortega-btns button[aria-pressed=true]{background:linear-gradient(160deg,#67e8f9,#22d3ee 55%,#0891b2);color:var(--on-accent)}",
-    ".ortega-check{width:1.5rem;height:1.5rem;flex:none;accent-color:var(--accent)}",
-    ".ortega-overlay{position:fixed;inset:0;z-index:65;background:var(--bg);overflow-y:auto;padding:1rem}",
-    ".ortega-overlay-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1rem}",
-    ".ortega-overlay-head h2{margin:0}",
+    /* 2x2 列/詳情/編輯器全部重用 3x3 的 class（.row/.row-main/.case-img/
+       .edit-btn/.cfop-save-btn/.cfop-todo-btn/.editor/.cfop-detail-*），
+       版式尺寸間距與 3x3 一模一樣；這裡只補 SVG 圖容器 */
+    ".ortega-case-img{display:block;overflow:hidden}",
+    ".ortega-case-img svg{width:100%;height:100%;display:block}",
+    ".cfop-detail-img.ortega-detail-img{display:flex;align-items:center;justify-content:center;overflow:hidden}",
+    ".cfop-detail-img.ortega-detail-img svg{width:100%;height:100%;display:block}",
+    ".rotate-preview .ortega-case-img{width:100%;height:100%}",
+    ".cfop-saved-item .ortega-case-img,.cfop-todo-item .ortega-case-img{width:72px;height:72px;flex-shrink:0;border-radius:.5rem;border:1px solid var(--border);background:#fff}",
+    "@media (max-width:639px){.cfop-saved-item .ortega-case-img,.cfop-todo-item .ortega-case-img{width:64px;height:64px}}",
     ".ortega-empty{color:var(--dim)}"
   ].join("");
   document.head.appendChild(css);
 
   var view = document.getElementById("view-formulas");
   if (!view) return;
-  /* 下拉選單 markup 由 prepare_html 直接寫進初始 HTML（首幀就出現，
-     不等 JS 注入）；這裡只接手既有選單。 */
   var menu = view.querySelector(":scope > .ortega-menu");
-  if (!menu) return; /* 打包版由 prepare_html 靜態插入，缺了就不啟用 2x2 */
+  if (!menu) return;
   var select = menu.querySelector("#ortega-cube-select");
 
   var box = document.createElement("div");
@@ -7453,27 +7573,200 @@ refresh();
     var img = view.querySelector("header.hero .hero-img");
     return img ? img.getAttribute("src") : "";
   }
-  function rowHtml(c, mode) {
-    var learned = has("learned",c.id);
-    var btns = "";
-    if (mode === "list") {
-      btns = '<span class="ortega-btns">' +
-        '<button type="button" data-ortega-toggle="saved" data-id="' + c.id + '" aria-pressed="' + has("saved",c.id) + '">' + (has("saved",c.id)?"已儲存":"儲存") + '</button>' +
-        '<button type="button" data-ortega-toggle="todo" data-id="' + c.id + '" aria-pressed="' + has("todo",c.id) + '">' + (has("todo",c.id)?"待背中":"待背") + '</button></span>';
-    } else {
-      btns = '<span class="ortega-btns"><button type="button" data-ortega-remove="' + mode + '" data-id="' + c.id + '">' +
-        (mode === "saved" ? "取消儲存" : "移出待背") + '</button></span>';
+  function imgHtml(c, cls) {
+    var rot = rotOf(c.id);
+    return '<span class="' + cls + ' ortega-case-img" role="img" aria-label="' + esc(c.name) +
+      ' 的情況圖"' + (rot ? ' style="transform:rotate(' + rot*90 + 'deg)"' : "") + '>' + c.svg + '</span>';
+  }
+  function badgesHtml(c) {
+    var h = "";
+    if (customAlg(c.id)) h += '<span class="badge badge-custom">我的版本</span>';
+    if (has("learned", c.id)) h += '<span class="badge badge-done">背好了</span>';
+    if (hasNote(c.id)) h += '<span class="badge cfop-note-badge">備註</span>';
+    return h;
+  }
+  function saveBtnHtml(c, cls) {
+    var on = has("saved", c.id);
+    return '<button type="button" class="' + cls + '" data-ortega-toggle="saved" data-id="' + c.id +
+      '" aria-pressed="' + on + '" title="' + (on ? "已儲存（點按取消）" : "儲存") +
+      '" aria-label="' + (on ? "取消儲存 " + esc(c.name) : "儲存 " + esc(c.name) + " 到已儲存列表") + '">' +
+      (on ? BOOKMARK_ON : BOOKMARK_OFF) + '</button>';
+  }
+  function todoBtnHtml(c, cls) {
+    var on = has("todo", c.id);
+    return '<button type="button" class="' + cls + '" data-ortega-toggle="todo" data-id="' + c.id +
+      '" aria-pressed="' + on + '" title="' + (on ? "已在待背列表（點按移除）" : "加入待背列表") +
+      '" aria-label="' + (on ? "把 " + esc(c.name) + " 從待背列表移除" : "把 " + esc(c.name) + " 加入待背列表") + '">' +
+      (on ? LIST_ON : LIST_OFF) + '</button>';
+  }
+
+  /* ---------- 編輯器（比照 3x3 editorHtml 版式與行為） ---------- */
+  var editor = null; /* { id, tokens, warnArmed, saveCheck, inDetail } */
+  var FACE_ROWS = [
+    { label: "基本面", keys: ["R","L","U","D","F","B"] },
+    { label: "寬轉（連中層）", keys: ["r","l","u","d","f","b"] },
+    { label: "中層與翻轉", keys: ["M","E","S","x","y","z"] }
+  ];
+  function checkHtml(check, c) {
+    if (check.ok) {
+      var tail = c.section === "PBL" ? "整顆魔方會完全解好。"
+        : "頂面會全翻成黃色，底面還是全白。";
+      return '<div class="check-ok" role="status"><p>✓ 檢查通過：照圖目前顯示的方向，把這條從第一個代號直接轉完，' + tail + '</p></div>';
     }
-    return '<li class="ortega-row' + (learned?" learned":"") + '" data-ortega-row="' + c.id + '">' +
-      (mode === "list"
-        ? '<input type="checkbox" class="ortega-check" data-ortega-learn="' + c.id + '"' + (learned?" checked":"") +
-          ' aria-label="' + esc(c.name) + ' 背好了" />'
-        : "") +
-      '<span class="ortega-img" role="img" aria-label="' + esc(c.name) + ' 的情況圖">' + c.svg + '</span>' +
-      '<span class="ortega-text"><span class="ortega-name">' + esc(c.name) + '</span>' +
-      '<span class="ortega-alias">' + esc(c.alias) + '</span>' +
-      (learned?'<span class="badge badge-done">背好了</span>':"") +
-      '<span class="ortega-alg alg">' + esc(c.alg) + '</span></span>' + btns + '</li>';
+    return '<div class="check-bad" role="alert"><p><strong>✗ 檢查沒通過，這條轉完解不開：</strong></p><ul>' +
+      check.problems.map(function(p){ return "<li>" + esc(p) + "</li>"; }).join("") + '</ul></div>';
+  }
+  function editorHtml(c) {
+    var rot = rotOf(c.id);
+    var draft = editor.tokens.join(" ");
+    var check = editor.tokens.length ? validate2x2(c, editor.tokens) : null;
+    var unchanged = draft === effectiveAlg(c);
+    var saveLabel = "套用我的版本";
+    if (check && !check.ok && editor.tokens.length)
+      saveLabel = editor.warnArmed ? "還是套用" : "套用（檢查沒通過）";
+    var h = '<div class="editor" data-ortega-editor="' + c.id + '">';
+    h += '<h3>改成你背的版本</h3>';
+    h += '<p class="ed-note">原本的公式：<span class="alg">' + esc(c.alg) + '</span><br />打開編輯器就帶著目前用的公式，直接改就好。檢查會照情況圖目前顯示的方向，把你的公式從第一個代號照順序直接轉到底，解得開才算可行，不會先幫你轉頂層對位。</p>';
+    h += '<div class="rotate-panel"><div class="rotate-top">' +
+      '<div class="rotate-preview">' + imgHtml(c, "case-img") + '</div>' +
+      '<div class="rotate-info"><p class="ri-title">旋轉情況圖</p>' +
+      '<p class="ri-desc">圖片方向跟你的公式對不起來？一按轉 90°，轉到一致為止，清單上的圖也會跟著轉，檢查也會照轉好後的方向算。</p>' +
+      '<p class="ri-state" role="status">目前方向：' + (rot === 0 ? "原始方向" : "已順時針轉 " + rot*90 + "°") + '</p></div></div>' +
+      '<div class="rotate-btns">' +
+      '<button type="button" data-ortega-action="rot-ccw" aria-label="把 ' + esc(c.name) + ' 的情況圖逆時針轉 90 度">⟲ 逆時針 90°</button>' +
+      '<button type="button" data-ortega-action="rot-cw" aria-label="把 ' + esc(c.name) + ' 的情況圖順時針轉 90 度">⟳ 順時針 90°</button>' +
+      (rot !== 0 ? '<button type="button" class="flex-none" data-ortega-action="rot-reset" aria-label="把 ' + esc(c.name) + ' 的情況圖轉回原始方向">轉回原方向</button>' : "") +
+      '</div></div>';
+    h += '<div class="draft-box alg" aria-label="目前輸入的公式">' +
+      (editor.tokens.length ? esc(draft) : '<span class="draft-empty">（還沒輸入，點下面的代號開始）</span>') + '</div>';
+    h += '<p class="step-count">' + editor.tokens.length + ' 步</p>';
+    if (check) h += checkHtml(check, c);
+    if (editor.warnArmed && check && !check.ok)
+      h += '<p class="warn-line" role="alert">這條公式檢查沒通過，套用之後你照著轉會解不開。確定還是要套用，再按一次「還是套用」。</p>';
+    h += '<div class="keyboard" aria-label="轉動代號鍵盤">';
+    FACE_ROWS.forEach(function(row){
+      h += '<div><p class="kb-label">' + row.label + '</p><div class="kb-row">' +
+        row.keys.map(function(k){
+          return '<button type="button" class="kb-btn font-display" data-ortega-action="key" data-key="' + k +
+            '" aria-label="輸入 ' + k + '">' + k + '</button>';
+        }).join("") + '</div></div>';
+    });
+    var dis = editor.tokens.length ? "" : " disabled";
+    h += '<div class="kb-row-4">' +
+      '<button type="button" class="kb-btn font-display" data-ortega-action="prime" aria-label="把上一個代號改成逆時針（prime）"' + dis + '>′ <span class="kb-sub">逆時針</span></button>' +
+      '<button type="button" class="kb-btn font-display" data-ortega-action="double" aria-label="把上一個代號改成轉 180 度"' + dis + '>2 <span class="kb-sub">180°</span></button>' +
+      '<button type="button" class="kb-btn font-display" data-ortega-action="backspace" aria-label="刪除上一個代號"' + dis + '>⌫ <span class="kb-sub">刪除</span></button>' +
+      '<button type="button" class="kb-btn font-display" data-ortega-action="clear" aria-label="全部清除"' + dis + '>清空</button></div>';
+    h += '<p class="kb-note">先按面（例如 R），再按 ′ 或 2 改最後一個代號：R′ 是逆時針、R2 是 180°，再按一次同一個鍵可以取消。小寫是寬轉（連中層一起轉），x／y／z 是整顆翻轉。2×2 沒有中層，M／E／S 不能用。</p></div>';
+    if (editor.saveCheck) {
+      var sc = editor.saveCheck;
+      h += sc.ok
+        ? '<div class="check-ok save-check" role="status"><p><strong>✓ 剛剛檢查過了：這條公式可行，照圖目前的方向直接轉完解得開，已套用。</strong>編輯器還開著，看完按「收起」離開。</p></div>'
+        : '<div class="check-bad save-check" role="alert"><p><strong>✗ 剛剛檢查過了：這條公式不可行，照圖目前的方向直接轉完解不開：</strong></p><ul>' +
+          sc.problems.map(function(p){ return "<li>" + esc(p) + "</li>"; }).join("") +
+          '</ul><p>編輯器還開著，看完按「收起」離開。</p></div>';
+    }
+    h += '<div class="editor-actions">' +
+      '<button type="button" class="btn-save font-display" data-ortega-action="save"' +
+      (editor.tokens.length === 0 || unchanged ? " disabled" : "") + '>' + saveLabel + '</button>' +
+      (customAlg(c.id) ? '<button type="button" class="btn-ghost" data-ortega-action="restore">恢復原本公式</button>' : "") +
+      '<button type="button" class="btn-ghost" data-ortega-action="close">' + (editor.saveCheck ? "收起" : "取消") + '</button></div>';
+    h += '</div>';
+    return h;
+  }
+  function openEditor(id, inDetail) {
+    var c = byId(id);
+    editor = { id: id, tokens: effectiveAlg(c).trim().split(/\s+/).filter(Boolean),
+      warnArmed: false, saveCheck: null, inDetail: !!inDetail };
+  }
+  function editorAction(action, btn) {
+    if (!editor) return;
+    var c = byId(editor.id);
+    function rerender() {
+      if (detail) renderDetail();
+      render();
+      if (overlay) renderOverlay();
+    }
+    if (action === "close") { editor = null; rerender(); return; }
+    if (action === "rot-cw" || action === "rot-ccw" || action === "rot-reset") {
+      editor.warnArmed = false; editor.saveCheck = null;
+      var cur = rotOf(c.id);
+      var next = action === "rot-reset" ? 0 : (cur + (action === "rot-cw" ? 1 : 3)) % 4;
+      if (next === 0) delete state.rotations[c.id]; else state.rotations[c.id] = next;
+      save(); rerender(); return;
+    }
+    if (action === "key") {
+      var k = btn.getAttribute("data-key");
+      if ("MES".indexOf(k) >= 0) {
+        editor.saveCheck = { ok:false, problems:["2×2 沒有中層，「" + k + "」不能用在二階公式。"] };
+        rerender(); return;
+      }
+      editor.warnArmed = false; editor.saveCheck = null;
+      if (editor.tokens.length < 60) editor.tokens.push(k);
+      rerender(); return;
+    }
+    if (action === "prime" || action === "double") {
+      editor.warnArmed = false; editor.saveCheck = null;
+      var suffix = action === "prime" ? "'" : "2";
+      var last = editor.tokens[editor.tokens.length - 1];
+      if (last) {
+        var letter = last.charAt(0);
+        editor.tokens[editor.tokens.length - 1] =
+          last.slice(1) === suffix ? letter : letter + suffix;
+      }
+      rerender(); return;
+    }
+    if (action === "backspace") { editor.warnArmed = false; editor.saveCheck = null; editor.tokens.pop(); rerender(); return; }
+    if (action === "clear") { editor.warnArmed = false; editor.saveCheck = null; editor.tokens = []; rerender(); return; }
+    if (action === "restore") {
+      delete state.custom[c.id]; save();
+      editor = null; rerender(); return;
+    }
+    if (action === "save") {
+      var draft = editor.tokens.join(" ");
+      var result = validate2x2(c, editor.tokens);
+      editor.saveCheck = result;
+      if (draft === c.alg && customAlg(c.id)) {
+        delete state.custom[c.id]; save();
+        editor.warnArmed = false; rerender(); return;
+      }
+      if (!result.ok && !editor.warnArmed) { editor.warnArmed = true; rerender(); return; }
+      state.custom[c.id] = draft; save();
+      editor.warnArmed = false;
+      syncWidget();
+      rerender(); return;
+    }
+  }
+  function syncWidget() {
+    try { if (window.__cfopWidgetSync) window.__cfopWidgetSync.sync(); } catch (e) {}
+  }
+
+  /* ---------- 公式列（markup 與 3x3 rowHtml 一模一樣） ---------- */
+  function rowHtml(c) {
+    var learned = has("learned", c.id);
+    var editing = editor && editor.id === c.id && !editor.inDetail;
+    var h = '<li class="row' + (learned ? " learned" : "") + '" data-ortega-row="' + c.id +
+      '" tabindex="0" role="button" aria-haspopup="dialog" aria-label="查看 ' + esc(c.name) + ' 詳情與備註">';
+    h += '<div class="row-main">';
+    h += '<label class="row-check"><input type="checkbox" data-ortega-learn="' + c.id + '"' +
+      (learned ? " checked" : "") + ' aria-label="' + esc(c.name) + ' 背好了" />';
+    h += imgHtml(c, "case-img");
+    h += '<span class="row-text"><span class="row-title">' +
+      '<span class="row-name font-display"' + (learned ? "" : ' style="color:' + secColor(c.section) + '"') + '>' +
+      esc(c.name) + '</span>' +
+      '<span class="row-alias">' + esc(c.alias) + '</span>' +
+      badgesHtml(c) +
+      '</span><span class="row-alg alg">' + esc(effectiveAlg(c)) + '</span></span></label>';
+    h += '<button type="button" class="edit-btn" data-ortega-edit="' + c.id +
+      '" aria-expanded="' + (editing ? "true" : "false") + '" aria-label="' +
+      (editing ? "收起 " + esc(c.name) + " 的公式編輯器" : "修改 " + esc(c.name) + " 的公式") + '">' +
+      (editing ? "收起" : "改公式") + '</button>';
+    h += saveBtnHtml(c, "cfop-save-btn");
+    h += todoBtnHtml(c, "cfop-todo-btn");
+    h += '</div>';
+    if (editing) h += editorHtml(c);
+    h += '</li>';
+    return h;
   }
 
   var sectionFilter = "OLL", statusFilter = "all", query = "", restoreSearch = false;
@@ -7482,7 +7775,8 @@ refresh();
     if (statusFilter === "todo" && has("learned", c.id)) return false;
     if (statusFilter === "done" && !has("learned", c.id)) return false;
     if (query) {
-      var hay = (c.section + " " + c.name + " " + c.alias + " " + c.alg).toLowerCase();
+      var hay = (c.section + " " + c.name + " " + c.alias + " " + c.alg + " " +
+        (customAlg(c.id) || "")).toLowerCase();
       if (hay.indexOf(query.toLowerCase()) < 0) return false;
     }
     return true;
@@ -7504,22 +7798,21 @@ refresh();
       '<div class="ring-label"><span class="ring-pct font-display">' + pct + '%</span>' +
       '<span class="ring-count">' + done + ' / ' + CASES.length + '</span></div></div></div>' +
       '<div class="section-bars">';
-    [["OLL","#f59e0b"],["PBL","#ff8a80"]].forEach(function(pair){
-      var sec = pair[0], color = pair[1];
+    ["OLL","PBL"].forEach(function(sec){
       var items = CASES.filter(function(c){return c.section===sec;});
       var d = items.filter(function(c){return has("learned",c.id);}).length;
       var w = items.length ? (d / items.length) * 100 : 0;
       h += '<div class="section-bar" aria-label="Ortega ' + sec + ' 已背 ' + d + ' / ' + items.length + '">' +
-        '<span class="sb-name font-display" style="color:' + color + '">' + sec + '</span>' +
-        '<span class="sb-track"><span class="sb-fill" style="width:' + w + '%;background:' + color + '"></span></span>' +
+        '<span class="sb-name font-display" style="color:' + secColor(sec) + '">' + sec + '</span>' +
+        '<span class="sb-track"><span class="sb-fill" style="width:' + w + '%;background:' + secColor(sec) + '"></span></span>' +
         '<span class="sb-count">' + d + ' / ' + items.length + '</span></div>';
     });
     h += '</div></header>' +
       '<nav class="tabs-bar ortega-tabs" aria-label="2×2 公式篩選">' +
       '<div class="section-tabs" role="tablist" aria-label="Ortega 分類">' +
-      [["OLL","OLL"],["PBL","PBL"]].map(function(p){
-        return '<button type="button" class="section-tab" role="tab" data-ortega-section="' + p[0] +
-          '" aria-selected="' + (sectionFilter===p[0]) + '">' + p[1] + '</button>';
+      ["OLL","PBL"].map(function(sec){
+        return '<button type="button" class="section-tab" role="tab" data-ortega-section="' + sec +
+          '" aria-selected="' + (sectionFilter===sec) + '">' + sec + '</button>';
       }).join("") + '</div>' +
       '<div class="filter-row"><div class="filter-group" role="group" aria-label="篩選公式">' +
       [["all","全部"],["todo","還沒背"],["done","已背好"]].map(function(p){
@@ -7540,8 +7833,8 @@ refresh();
       shown += items.length;
       var d = all.filter(function(c){return has("learned",c.id);}).length;
       h += '<section class="group" aria-label="Ortega ' + sec + '"><h2 class="font-display">' + sec +
-        '<span class="g-count">' + d + ' / ' + all.length + ' 已背</span></h2><ul class="rows">';
-      items.forEach(function(c){ h += rowHtml(c, "list"); });
+        '<span class="g-count">' + d + ' / ' + all.length + ' 已背</span></h2><ul class="rows ortega-rows">';
+      items.forEach(function(c){ h += rowHtml(c); });
       h += "</ul></section>";
     });
     if (!shown) h += '<p class="ortega-empty">沒有符合的公式，換個篩選或搜尋字試試。</p>';
@@ -7555,7 +7848,7 @@ refresh();
   }
   render();
 
-  /* 2x2 已儲存 / 待背列表（與 3x3 分開算、分開列） */
+  /* ---------- 已儲存 / 待背列表（版式比照 3x3） ---------- */
   var overlay = null, overlayKind = null, lastFocus = null;
   function closeOverlay() {
     if (overlay) overlay.remove();
@@ -7564,46 +7857,218 @@ refresh();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
   }
   function overlayKey(e) { if (e.key === "Escape") { e.preventDefault(); closeOverlay(); } }
+  function savedItemHtml(c) {
+    return '<div class="cfop-saved-item" data-ortega-saved-item="' + c.id +
+      '" tabindex="0" role="button" aria-haspopup="dialog" aria-label="查看 ' + esc(c.name) + ' 詳情與備註">' +
+      imgHtml(c, "") +
+      '<div class="cfop-saved-text"><span class="cfop-saved-name">' + esc(c.name) + '</span>' +
+      (badgesHtml(c) ? " " + badgesHtml(c) : "") +
+      '<span class="cfop-saved-alg alg">' + esc(effectiveAlg(c)) + '</span></div>' +
+      '<button type="button" class="cfop-unsave-btn" data-ortega-remove="saved" data-id="' + c.id +
+      '" title="取消儲存" aria-label="取消儲存 ' + esc(c.name) + '">' + BOOKMARK_ON + '</button></div>';
+  }
+  function todoItemHtml(c, idx) {
+    return '<div class="cfop-todo-item" data-ortega-todo-item="' + c.id +
+      '" tabindex="0" role="button" aria-haspopup="dialog" aria-label="第 ' + (idx+1) + ' 條，' + esc(c.name) + '，查看詳情與備註">' +
+      '<button type="button" class="cfop-todo-handle" data-ortega-handle="' + c.id +
+      '" aria-label="拖曳排序 ' + esc(c.name) + '（目前第 ' + (idx+1) + ' 條，上下方向鍵也可以移動）">' + HANDLE_ICON + '</button>' +
+      imgHtml(c, "") +
+      '<div class="cfop-todo-text"><span class="cfop-todo-num">' + (idx+1) + '</span>' +
+      '<span class="cfop-todo-name">' + esc(c.name) + '</span> ' +
+      '<span class="cfop-todo-section">' + c.section + '</span>' +
+      (badgesHtml(c) ? " " + badgesHtml(c) : "") +
+      '<span class="cfop-todo-alg alg">' + esc(effectiveAlg(c)) + '</span></div>' +
+      '<button type="button" class="cfop-todo-remove" data-ortega-remove="todo" data-id="' + c.id +
+      '" title="從待背列表移除" aria-label="把 ' + esc(c.name) + ' 從待背列表移除">' + LIST_ON + '</button></div>';
+  }
   function renderOverlay() {
     if (!overlay) return;
     var kind = overlayKind;
     var ids = validList(kind);
     var title = kind === "saved" ? "2×2 已儲存公式" : "2×2 待背列表";
-    var h = '<div class="ortega-overlay-head"><h2 class="font-display">' + title + '（' + ids.length + '）</h2>' +
-      '<button type="button" class="filter-btn" data-ortega-close>關閉</button></div>';
+    var h = '<div class="cfop-' + kind + '-head"><h2>' + title + '（' + ids.length + '）</h2>' +
+      '<button type="button" class="cfop-' + kind + '-close" id="ortega-list-close-btn" data-ortega-close>關閉</button></div>' +
+      '<div class="cfop-' + kind + '-body">';
     if (!ids.length) {
-      h += '<p class="ortega-empty">' + (kind === "saved"
-        ? "還沒有儲存的 2×2 公式。在公式列按「儲存」就會出現在這裡。"
-        : "待背列表是空的。在公式列按「待背」加入，背好勾選後會自動移出。") + '</p>';
+      h += '<p class="cfop-' + kind + '-empty">' + (kind === "saved"
+        ? "還沒有儲存的 2×2 公式。在公式列按書籤圖示就會出現在這裡。"
+        : "待背列表是空的。回公式表，在想背的公式按清單圖示加入，就會出現在這裡；排在最上面那條會顯示在桌面小工具上。") + '</p>';
     } else if (kind === "saved") {
       ["OLL","PBL"].forEach(function(sec){
         var items = ids.map(byId).filter(function(c){ return c.section === sec; });
-        h += '<section class="group" aria-label="2×2 已儲存 ' + sec + '"><h2 class="font-display">' + sec +
-          '<span class="g-count">' + items.length + ' 條</span></h2>';
-        if (!items.length) h += '<p class="ortega-empty">這一區還沒有儲存的公式。</p>';
-        else { h += '<ul class="rows">'; items.forEach(function(c){ h += rowHtml(c, "saved"); }); h += '</ul>'; }
+        h += '<section class="cfop-saved-section" aria-label="2×2 已儲存 ' + sec + '"><h3>' + sec +
+          '（' + items.length + ' 條）</h3>';
+        if (!items.length) h += '<p class="cfop-saved-empty">這一區還沒有儲存的公式。</p>';
+        else items.forEach(function(c){ h += savedItemHtml(c); });
         h += '</section>';
       });
     } else {
-      h += '<ul class="rows">';
-      ids.forEach(function(id){ h += rowHtml(byId(id), "todo"); });
-      h += '</ul>';
+      h += '<p class="cfop-todo-hint">按住把手上下拖曳排序（把手上按方向鍵也可以）。最上面那條就是桌面小工具的每日公式。</p>';
+      ids.forEach(function(id, idx){ h += todoItemHtml(byId(id), idx); });
     }
+    h += '</div>';
     overlay.innerHTML = h;
+    attachDrag();
   }
   function openOverlay(kind, opener) {
     closeOverlay();
     overlayKind = kind; lastFocus = opener || null;
     overlay = document.createElement("div");
-    overlay.className = "ortega-overlay";
+    overlay.className = "cfop-" + kind + "-overlay";
+    overlay.id = "ortega-list-overlay";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", kind === "saved" ? "2×2 已儲存公式" : "2×2 待背列表");
+    overlay.setAttribute("aria-label", kind === "saved" ? "2×2 已儲存公式列表" : "2×2 待背列表");
     document.body.appendChild(overlay);
     renderOverlay();
     document.addEventListener("keydown", overlayKey, true);
     var closeBtn = overlay.querySelector("[data-ortega-close]");
     if (closeBtn) closeBtn.focus();
+  }
+  function moveTodo(id, delta) {
+    var order = validList("todo");
+    var i = order.indexOf(id);
+    var j = i + delta;
+    if (i < 0 || j < 0 || j >= order.length) return false;
+    order.splice(i, 1); order.splice(j, 0, id);
+    state.todo = order; save(); syncWidget();
+    renderOverlay(); render();
+    var handle = overlay && overlay.querySelector('[data-ortega-handle="' + id + '"]');
+    if (handle) { try { handle.focus(); } catch (e) {} }
+    return true;
+  }
+  function attachDrag() {
+    if (!overlay || overlayKind !== "todo") return;
+    overlay.querySelectorAll("[data-ortega-handle]").forEach(function(handle){
+      handle.addEventListener("keydown", function(e){
+        var id = handle.getAttribute("data-ortega-handle");
+        if (e.key === "ArrowUp") { e.preventDefault(); moveTodo(id, -1); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); moveTodo(id, 1); }
+      });
+      handle.addEventListener("pointerdown", function(e){
+        if (e.button != null && e.button !== 0) return;
+        var row = handle.closest("[data-ortega-todo-item]");
+        if (!row) return;
+        e.preventDefault();
+        var startY = e.clientY, rowH = row.offsetHeight + 10, dy = 0;
+        row.classList.add("cfop-todo-dragging");
+        overlay.classList.add("cfop-todo-dragging-active");
+        function onMove(ev) {
+          dy = ev.clientY - startY;
+          row.style.transform = "translateY(" + dy + "px)";
+        }
+        function onUp() {
+          document.removeEventListener("pointermove", onMove);
+          document.removeEventListener("pointerup", onUp);
+          row.classList.remove("cfop-todo-dragging");
+          overlay.classList.remove("cfop-todo-dragging-active");
+          row.style.transform = "";
+          var steps = Math.round(dy / rowH);
+          if (steps) moveTodo(handle.getAttribute("data-ortega-handle"), steps);
+        }
+        document.addEventListener("pointermove", onMove);
+        document.addEventListener("pointerup", onUp);
+      });
+    });
+  }
+
+  /* ---------- 詳情頁（版式與 3x3 cfop-detail 一模一樣） ---------- */
+  var detail = null, detailId = null, detailOrigin = null, composing = false;
+  function closeDetail(restoreFocus) {
+    if (!detail) return;
+    var noteInput = detail.querySelector("#ortega-detail-note-input");
+    if (noteInput && detailId && noteInput.value !== noteOf(detailId)) {
+      if (noteInput.value === "") delete state.notes[detailId];
+      else state.notes[detailId] = noteInput.value;
+      save();
+    }
+    if (editor && editor.inDetail) editor = null;
+    detail.remove(); detail = null;
+    document.removeEventListener("keydown", detailKey, true);
+    render();
+    if (overlay) renderOverlay();
+    if (restoreFocus && detailOrigin && document.contains(detailOrigin)) {
+      try { detailOrigin.focus(); } catch (e) {}
+    }
+    detailId = null; detailOrigin = null;
+  }
+  function detailKey(e) {
+    if (e.key !== "Escape" || composing || e.isComposing) return;
+    e.preventDefault(); e.stopPropagation();
+    if (editor && editor.inDetail) { editor = null; renderDetail(); return; }
+    closeDetail(true);
+  }
+  function renderDetail() {
+    if (!detail || !detailId) return;
+    var c = byId(detailId);
+    var learned = has("learned", c.id);
+    var editing = editor && editor.id === c.id && editor.inDetail;
+    var custom = customAlg(c.id);
+    var h = '<div class="cfop-detail-head"><h2>' + esc(c.name) + '</h2>' +
+      '<button type="button" class="cfop-detail-close" id="ortega-detail-close-btn" data-ortega-detail-close>返回</button></div>' +
+      '<div class="cfop-detail-body">' +
+      imgHtml(c, "cfop-detail-img ortega-detail-img") +
+      '<p class="cfop-detail-meta">' + c.section + '・' + esc(c.alias) + '</p>' +
+      '<div class="cfop-detail-alg-wrap"><span class="cfop-detail-alg alg">' + esc(effectiveAlg(c)) +
+      (custom ? ' <span class="badge badge-custom">我的版本</span>' : "") + '</span>' +
+      (custom ? '<p class="cfop-detail-orig">原版：' + esc(c.alg) + '</p>' : "") + '</div>' +
+      '<div class="cfop-detail-actions">' +
+      '<button type="button" class="cfop-detail-btn cfop-detail-learned" data-ortega-detail-learn ' +
+      'aria-pressed="' + learned + '" aria-label="' +
+      (learned ? "取消 " + esc(c.name) + " 的背好標記" : "把 " + esc(c.name) + " 標記為背好") + '">' +
+      (learned ? "已背好" : "標記背好") + '</button>' +
+      saveBtnHtml(c, "cfop-detail-btn cfop-detail-save") +
+      todoBtnHtml(c, "cfop-detail-btn cfop-detail-todo") +
+      '<button type="button" class="cfop-detail-btn cfop-detail-edit" data-ortega-detail-edit ' +
+      'aria-expanded="' + (editing ? "true" : "false") + '" aria-label="修改 ' + esc(c.name) + ' 的公式">改公式</button>' +
+      '</div>' +
+      '<div class="cfop-detail-editor-host">' + (editing ? editorHtml(c) : "") + '</div>' +
+      '<label class="cfop-detail-note-label" for="ortega-detail-note-input">備註</label>' +
+      '<textarea class="cfop-detail-note" id="ortega-detail-note-input" rows="5" ' +
+      'placeholder="在這裡寫備註，可以打中文…" aria-label="' + esc(c.name) + ' 的備註">' +
+      esc(noteOf(c.id)) + '</textarea>' +
+      '<p class="cfop-detail-note-status" id="ortega-detail-note-status" aria-live="polite">備註會自動儲存，只存在這支手機裡。</p>' +
+      '</div>';
+    detail.innerHTML = h;
+    var noteInput = detail.querySelector("#ortega-detail-note-input");
+    var status = detail.querySelector("#ortega-detail-note-status");
+    function commit() {
+      if (noteInput.value === "") delete state.notes[c.id];
+      else state.notes[c.id] = noteInput.value;
+      save();
+      status.textContent = "已儲存 ✓";
+      render();
+    }
+    noteInput.addEventListener("compositionstart", function(){
+      composing = true; status.textContent = "輸入中…";
+    });
+    noteInput.addEventListener("compositionend", function(){
+      composing = false; commit();
+    });
+    noteInput.addEventListener("input", function(e){
+      if (composing || e.isComposing) return;
+      commit();
+    });
+    noteInput.addEventListener("blur", function(){
+      if (!composing && noteInput.value !== noteOf(c.id)) commit();
+    });
+  }
+  function openDetail(id, originEl) {
+    if (!byId(id)) return;
+    if (detail) closeDetail(false);
+    detailId = id; detailOrigin = originEl || null; composing = false;
+    if (editor && editor.inDetail) editor = null;
+    detail = document.createElement("div");
+    detail.className = "cfop-detail-overlay";
+    detail.id = "ortega-detail-overlay";
+    detail.setAttribute("role", "dialog");
+    detail.setAttribute("aria-modal", "true");
+    detail.setAttribute("aria-label", byId(id).name + " 詳情");
+    document.body.appendChild(detail);
+    renderDetail();
+    document.addEventListener("keydown", detailKey, true);
+    var closeBtn = detail.querySelector("[data-ortega-detail-close]");
+    if (closeBtn) { try { closeBtn.focus(); } catch (e) {} }
   }
 
   var cube = "3x3";
@@ -7612,27 +8077,33 @@ refresh();
     select.value = next;
     var is2 = next === "2x2";
     box.hidden = !is2;
-    if (!is2) closeOverlay();
+    if (!is2) { closeOverlay(); closeDetail(false); }
     view.querySelectorAll(":scope > header.hero, :scope > nav.tabs-bar, :scope > #cross-view, :scope > #formula-view").forEach(function(el){
       el.style.display = is2 ? "none" : "";
     });
     if (is2) render();
   }
   select.addEventListener("change", function(){ setCube(select.value); });
+
+  function setLearned(id, on) {
+    if (on && !has("learned", id)) state.learned.push(id);
+    if (!on) state.learned = state.learned.filter(function(x){return x!==id;});
+    if (on) state.todo = state.todo.filter(function(x){return x!==id;});
+    save(); syncWidget();
+  }
   box.addEventListener("change", function(e){
     var cb = e.target.closest("[data-ortega-learn]");
     if (!cb) return;
-    var id = cb.getAttribute("data-ortega-learn");
-    if (cb.checked && !has("learned",id)) state.learned.push(id);
-    if (!cb.checked) state.learned = state.learned.filter(function(x){return x!==id;});
-    /* 背好自動移出待背，比照 3x3 */
-    if (cb.checked) state.todo = state.todo.filter(function(x){return x!==id;});
-    save(); render();
+    setLearned(cb.getAttribute("data-ortega-learn"), cb.checked);
+    render();
   });
   box.addEventListener("input", function(e){
     if (!e.target.closest("[data-ortega-search]")) return;
     query = e.target.value; restoreSearch = true; render();
   });
+  function isInteractive(t) {
+    return !!(t.closest && t.closest("button, input, textarea, select, a, .editor"));
+  }
   box.addEventListener("click", function(e){
     var sec = e.target.closest("[data-ortega-section]");
     if (sec) { sectionFilter = sec.getAttribute("data-ortega-section"); render(); return; }
@@ -7640,21 +8111,85 @@ refresh();
     if (st) { statusFilter = st.getAttribute("data-ortega-status"); render(); return; }
     var open = e.target.closest("[data-ortega-open]");
     if (open) { openOverlay(open.getAttribute("data-ortega-open"), open); return; }
+    var act = e.target.closest("[data-ortega-action]");
+    if (act) { editorAction(act.getAttribute("data-ortega-action"), act); return; }
+    var edit = e.target.closest("[data-ortega-edit]");
+    if (edit) {
+      var eid = edit.getAttribute("data-ortega-edit");
+      if (editor && editor.id === eid && !editor.inDetail) editor = null;
+      else openEditor(eid, false);
+      render(); return;
+    }
     var b = e.target.closest("[data-ortega-toggle]");
-    if (!b) return;
-    toggle(b.getAttribute("data-ortega-toggle"), b.getAttribute("data-id"));
-    render();
+    if (b) {
+      toggle(b.getAttribute("data-ortega-toggle"), b.getAttribute("data-id"));
+      syncWidget(); render(); return;
+    }
+    var row = e.target.closest("[data-ortega-row]");
+    if (row && !isInteractive(e.target)) {
+      e.preventDefault();
+      openDetail(row.getAttribute("data-ortega-row"), row);
+    }
+  });
+  box.addEventListener("keydown", function(e){
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var t = e.target;
+    if (t.matches && t.matches("[data-ortega-row]")) {
+      e.preventDefault();
+      openDetail(t.getAttribute("data-ortega-row"), t);
+    }
   });
   document.addEventListener("click", function(e){
-    if (!overlay) return;
+    if (detail && detail.contains(e.target)) {
+      if (e.target.closest("[data-ortega-detail-close]")) { closeDetail(true); return; }
+      var act = e.target.closest("[data-ortega-action]");
+      if (act) { editorAction(act.getAttribute("data-ortega-action"), act); return; }
+      if (e.target.closest("[data-ortega-detail-learn]")) {
+        setLearned(detailId, !has("learned", detailId));
+        renderDetail(); render();
+        if (overlay) renderOverlay();
+        return;
+      }
+      if (e.target.closest("[data-ortega-detail-edit]")) {
+        if (editor && editor.id === detailId && editor.inDetail) editor = null;
+        else openEditor(detailId, true);
+        renderDetail(); return;
+      }
+      var tb = e.target.closest("[data-ortega-toggle]");
+      if (tb) {
+        toggle(tb.getAttribute("data-ortega-toggle"), tb.getAttribute("data-id"));
+        syncWidget(); renderDetail(); render();
+        if (overlay) renderOverlay();
+        return;
+      }
+      return;
+    }
+    if (!overlay || !overlay.contains(e.target)) return;
     if (e.target.closest("[data-ortega-close]")) { closeOverlay(); return; }
     var rm = e.target.closest("[data-ortega-remove]");
-    if (rm && overlay.contains(rm)) {
+    if (rm) {
       toggle(rm.getAttribute("data-ortega-remove"), rm.getAttribute("data-id"));
-      renderOverlay(); render();
+      syncWidget(); renderOverlay(); render(); return;
+    }
+    if (isInteractive(e.target)) return;
+    var item = e.target.closest("[data-ortega-saved-item], [data-ortega-todo-item]");
+    if (item) {
+      openDetail(item.getAttribute("data-ortega-saved-item") ||
+        item.getAttribute("data-ortega-todo-item"), item);
+    }
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var t = e.target;
+    if (!t.matches) return;
+    if (t.matches("[data-ortega-saved-item], [data-ortega-todo-item]")) {
+      e.preventDefault();
+      openDetail(t.getAttribute("data-ortega-saved-item") ||
+        t.getAttribute("data-ortega-todo-item"), t);
     }
   });
   window.__ortega = { cases: CASES, setCube: setCube, getCube: function(){return cube;},
+    openDetail: openDetail, validate: validate2x2,
     counts: function(){ return { learned: validList("learned").length,
       saved: validList("saved").length, todo: validList("todo").length }; } };
 })();
