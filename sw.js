@@ -1,6 +1,6 @@
 /* Cube Helper PWA service worker: offline-first.
    Bump CACHE when shipping a new build. */
-const CACHE = "cube-helper-pwa-v9";
+const CACHE = "cube-helper-pwa-v10";
 const CORE = [
   "./",
   "./index.html",
